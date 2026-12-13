@@ -1,5 +1,5 @@
 ---
-title: "Lab Instructor, Agentic AI Program"
+title: "Teaching Staff, Agentic AI Program"
 company: "Emeritus x Carnegie Mellon University"
 description: "Teaching the Guided Virtual Labs and running office hours for Carnegie Mellon School of Computer Science Executive Education's seven-week Agentic AI Program, delivered with Emeritus, and building the live slide decks and teaching guides for all 14 labs."
 date: "2026-09"
