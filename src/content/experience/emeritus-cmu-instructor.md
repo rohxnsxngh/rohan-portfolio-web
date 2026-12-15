@@ -183,6 +183,14 @@ The last module turns what students built into something they can ship. In the f
 
 The capstone sample is a modular web-research agent, and it is judged on the quality of its report, not on whether tests pass. Before we read any code I ask the class to write down three criteria for a good research report, and we grade the output against them at the end. A report can be beautifully formatted and still be about the wrong thing. That is a better lesson about evaluating agents than any metric I could hand them.
 
+### What the cohorts built
+
+The best feedback is what students ship and write about afterward. A few who finished the program posted about it on LinkedIn:
+
+- **[Mukesh Kumar Srivastava](https://www.linkedin.com/feed/update/urn:li:activity:7479407147047604226/)** (July 2026) took away the program's central point: the hard part of AI isn't getting access to a model, "it's architecture, coordination, observability, and safety." He finished with multi-agent workflows in LangGraph and safety guardrails, and plans to use both in his own projects.
+- **[Mazen Skaf](https://www.linkedin.com/feed/update/urn:li:activity:7506043390044835840/)** (September 2026) built an Agentic Commercial Due Diligence System for his capstone. Five specialized agents take a deal from scoping through hypothesis testing to a cited draft presentation. He thanked the faculty and teaching team and asked other leaders a question the course keeps coming back to: "where do you draw the line between what an agent decides and what must stay with people?"
+- **[Donnie Hasseltine](https://www.linkedin.com/feed/update/urn:li:activity:7533943133827649536/)** (December 2026) completed the course, Building Autonomous Systems for Real-World Applications, and thanked Professor Amir Barati Farimani and the teaching team.
+
 ### Why I teach this
 
 I build ML systems at OctaPulse. Teaching is a different discipline. You cannot hand-wave a step when someone is about to run it, and you find out very quickly which parts you actually understand.
