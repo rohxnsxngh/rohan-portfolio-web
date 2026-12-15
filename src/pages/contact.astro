@@ -361,6 +361,13 @@ export const prerender = true;
     transition: opacity 0.6s ease-out;
   }
 
+  /* Never fade the headline out from under a link the visitor is aiming at:
+     the robot reveal still runs everywhere else in the hero. */
+  .hero-section.mouse-active .hero-content:has(a:hover, button:hover) {
+    opacity: 1;
+    transition: opacity 0.25s ease-out;
+  }
+
   .hero-section.mouse-active .robot-overlay {
     background: rgba(0, 0, 0, 0.2) !important;
   }

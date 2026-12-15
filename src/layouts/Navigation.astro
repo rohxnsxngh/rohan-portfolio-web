@@ -33,7 +33,7 @@ function isActive(href: string) {
       </div>
 
       <!-- Desktop Navigation - far right -->
-      <div class="hidden md:flex items-center space-x-8" role="menubar">
+      <div class="hidden lg:flex items-center space-x-8" role="menubar">
         <a href="/" class={`nav-link ${isActive('/') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Home</a>
         <a href="/about/" class={`nav-link ${isActive('/about') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>About</a>
         <a href="/experience/" class={`nav-link ${isActive('/experience') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Experience</a>
@@ -46,7 +46,7 @@ function isActive(href: string) {
       </div>
 
       <!-- Mobile menu button -->
-      <div class="md:hidden">
+      <div class="lg:hidden">
         <button
           id="mobile-menu-button"
           class="text-primary/30 transition-colors p-3 -mr-1"
@@ -64,7 +64,7 @@ function isActive(href: string) {
   </div>
 
   <!-- Mobile Navigation -->
-  <div id="mobile-menu" class="hidden md:hidden bg-black/30 backdrop-blur-md" role="menu" aria-label="Mobile navigation">
+  <div id="mobile-menu" class="hidden lg:hidden bg-black/30 backdrop-blur-md" role="menu" aria-label="Mobile navigation">
     <div class="sm:px-20 px-6 pt-2 pb-3 space-y-1">
       <a href="/" class={`mobile-nav-link ${isActive('/') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">Home</a>
       <a href="/about/" class={`mobile-nav-link ${isActive('/about') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">About</a>

@@ -402,12 +402,13 @@ export const prerender = true;
     transform: translateY(30px);
     padding: 2rem;
     border-left: 2px solid rgba(255, 255, 255, 0.1);
-    transition: border-left-color 0.6s ease, padding-left 0.6s ease, background 0.6s ease;
+    transition: border-left-color 0.6s ease, background 0.6s ease;
   }
 
+  /* Hover only recolors. Changing padding here re-wrapped every line of the
+     paragraph under the cursor, so the text jumped at every screen size. */
   .story-block:hover {
     border-left-color: rgba(255, 255, 255, 0.4);
-    padding-left: 2.5rem;
     background: rgba(255, 255, 255, 0.02);
   }
 
