@@ -51,19 +51,22 @@ import RobotModelViewer from "../components/RobotModelViewer.astro";
           Keep <span class="highlight">Building</span>
         </p>
 
-        <!-- Current roles at a glance; the whole line opens the experience page -->
+        <!-- Current roles at a glance, set in the same small tracked caps as the
+             "Engineer / Builder / Creator" label so it reads as part of the hero
+             rather than a badge. The whole block opens the experience page. -->
         <a
           href="/experience/"
-          class="now-line group pointer-events-auto mt-5 sm:mt-6 inline-flex items-start gap-3 font-mono text-primary/70 hover:text-primary transition-colors duration-300"
-          aria-label="Experience: Co-Founder at OctaPulse (YC W26), Venture Partner at Pioneer Fund, Teaching Staff at CMU x Emeritus, previously at ASML, Toyota, Tesla and NVIDIA"
+          class="now-line group pointer-events-auto mt-6 sm:mt-8 inline-block font-mono uppercase"
+          aria-label="Experience: Co-founder at OctaPulse (YC W26), Venture Partner at Pioneer Fund, Teaching Staff at CMU x Emeritus, previously at ASML, Toyota, Tesla and NVIDIA"
           data-haptic="light"
         >
-          <span class="now-dot" aria-hidden="true"></span>
-          <span class="now-items">
-            <span class="now-item">Co-Founder @ <b>OctaPulse</b> (YC W26)</span>
-            <span class="now-item">Venture Partner @ <b>Pioneer Fund</b></span>
-            <span class="now-item">Teaching Staff @ <b>CMU x Emeritus</b></span>
-            <span class="now-item now-prev">Prev @ ASML, Toyota, Tesla, NVIDIA<svg xmlns="http://www.w3.org/2000/svg" class="now-arrow inline-block h-4 w-4 align-[-0.15em] group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg></span>
+          <span class="now-row">
+            <span class="now-item">Co-founder <span class="now-at">/</span> <span class="now-org">OctaPulse</span> (YC W26)</span>
+            <span class="now-item">Venture Partner <span class="now-at">/</span> <span class="now-org">Pioneer Fund</span></span>
+            <span class="now-item">Teaching Staff <span class="now-at">/</span> <span class="now-org">CMU &times; Emeritus</span></span>
+          </span>
+          <span class="now-row now-prev">
+            <span class="now-item">Previously <span class="now-org">ASML</span>, <span class="now-org">Toyota</span>, <span class="now-org">Tesla</span>, <span class="now-org">NVIDIA</span><span class="now-arrow" aria-hidden="true">&rarr;</span></span>
           </span>
         </a>
       </div>
@@ -202,85 +205,90 @@ import RobotModelViewer from "../components/RobotModelViewer.astro";
     background: linear-gradient(90deg, rgba(255, 255, 255, 0.5), transparent);
   }
 
-  /* Roles line under the statement */
+  /* Roles line under the statement. Same voice as the .label-intro eyebrow:
+     small tracked caps at low contrast, the org names a step brighter.
+     Hover only changes colour, so nothing moves. */
   .now-line {
-    font-size: clamp(0.8rem, 1.2vw, 0.95rem);
-    line-height: 1.7;
-    letter-spacing: 0.02em;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    line-height: 2;
+    color: rgba(255, 255, 255, 0.5);
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    transition: color 0.3s ease;
   }
 
-  .now-line b {
-    color: #ffffff;
-    font-weight: 600;
-  }
-
-  .now-dot {
-    flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
-    margin-top: 0.6em;
-    border-radius: 9999px;
-    background: rgb(120, 230, 160);
-    box-shadow: 0 0 0 0 rgba(120, 230, 160, 0.5);
-    animation: now-pulse 2.4s ease-out infinite;
-  }
-
-  @keyframes now-pulse {
-    0% { box-shadow: 0 0 0 0 rgba(120, 230, 160, 0.5); }
-    70%, 100% { box-shadow: 0 0 0 8px rgba(120, 230, 160, 0); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .now-dot { animation: none; }
+  .now-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
   }
 
   /* Wrap between roles, never inside one */
-  .now-items {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 0;
-    row-gap: 0.15rem;
-  }
-
   .now-item {
     white-space: nowrap;
   }
 
-  .now-item:not(.now-prev)::after {
-    content: '|';
-    margin: 0 0.75rem;
-    color: rgba(255, 255, 255, 0.25);
+  .now-row:not(.now-prev) .now-item:not(:last-child)::after {
+    content: '\2022';
+    margin: 0 1em;
+    color: rgba(255, 255, 255, 0.3);
+  }
+
+  .now-org {
+    color: rgba(255, 255, 255, 0.8);
+    transition: color 0.3s ease;
+  }
+
+  .now-at {
+    color: rgba(255, 255, 255, 0.3);
   }
 
   .now-prev {
-    color: rgba(255, 255, 255, 0.5);
+    margin-top: 0.15rem;
+    color: rgba(255, 255, 255, 0.38);
+  }
+
+  .now-prev .now-org {
+    color: rgba(255, 255, 255, 0.55);
   }
 
   .now-arrow {
-    margin-left: 0.6rem;
+    display: inline-block;
+    margin-left: 0.75em;
+    transition: transform 0.3s ease;
   }
 
-  .now-line:hover .now-items {
-    text-decoration: underline;
-    text-decoration-color: rgba(255, 255, 255, 0.3);
-    text-underline-offset: 4px;
+  .now-line:hover,
+  .now-line:focus-visible {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .now-line:hover .now-org,
+  .now-line:focus-visible .now-org {
+    color: #ffffff;
+  }
+
+  .now-line:hover .now-arrow {
+    transform: translateX(4px);
   }
 
   @media (max-width: 640px) {
-    /* One role per line on phones reads cleaner than ragged wrapping */
-    .now-items {
+    .now-line {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+    }
+
+    /* One role per line on phones */
+    .now-row:not(.now-prev) {
       flex-direction: column;
       align-items: flex-start;
     }
 
-    .now-item:not(.now-prev)::after {
+    .now-row:not(.now-prev) .now-item:not(:last-child)::after {
       content: none;
     }
 
-    /* The longest item may wrap on narrow phones; the arrow stays with it */
-    .now-prev {
+    .now-prev .now-item {
       white-space: normal;
     }
   }
