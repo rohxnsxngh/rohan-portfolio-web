@@ -10,7 +10,7 @@ import Preloader from "../components/Preloader.astro";
 // here keeps one of each and still gives untitled pages real content.
 const SITE_NAME = 'Rohan Singh';
 const DEFAULT_DESCRIPTION =
-  'Rohan Singh — software engineer with a background in mechanical engineering. Projects, research, writing and experience in robotics, computer vision and deep tech.';
+  'Rohan Singh, co-founder of OctaPulse (YC W26), building computer vision and robotics. Venture Partner at Pioneer Fund, CMU MS in AI Engineering, and teaching staff for the CMU x Emeritus Agentic AI Program. Projects, research and writing.';
 
 const {
   title,
@@ -39,12 +39,15 @@ const documentTitle =
   <head>
     <meta charset="UTF-8" />
     <meta name="color-scheme" content="dark" />
-    <!-- Still the 42 KB 1024px JPEG for a 16px tab icon. public/favicon.svg
-         is the untouched astro-init Astro rocket, not an RS mark, so it must
-         not be referenced; and Safari ignores SVG rel=icon anyway, so a raster
-         is needed regardless. Swap this for a 32px PNG plus a 180px
-         apple-touch-icon once those files exist in public/. -->
-    <link rel="icon" type="image/jpeg" href="/images/RS.jpg" />
+    <!-- RS monogram. The SVG is listed first for browsers that take it; the
+         32px PNG is the fallback for those that do not (Safari ignores SVG
+         rel=icon), and iOS reads the 180px apple-touch-icon for home-screen
+         bookmarks. Replaces the 42 KB 1024px JPEG that was served for a 16px
+         tab icon. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#000000" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0"
@@ -83,14 +86,18 @@ const documentTitle =
     <ViewTransitions />
 
     <style is:global>
-      /* Two faces for one family. The full file is declared first and has no
-         unicode-range, so it covers everything; the Latin subset is declared
-         last with a unicode-range, and because a later matching face wins,
-         Latin text resolves to the subset and the full file is only
-         downloaded on a page that renders a codepoint the subset lacks.
-         Only the Regular weight ships, so keep both at `normal` and let the
-         browser synthesise the bold/black weights the headers use, the same
-         rendering the dev server produced. */
+      /* Two faces for the Regular weight. The full file is declared first
+         and has no unicode-range, so it covers everything; the Latin subset
+         is declared last with a unicode-range, and because a later matching
+         face wins, Latin text resolves to the subset and the full file is
+         only downloaded on a page that renders a codepoint the subset lacks.
+         The Bold is a Latin-only woff2 (IBM Plex Mono 700 from Fontsource,
+         SIL OFL 1.1) mapped to 600-900, so the semibold/bold/black headings
+         render real bold glyphs instead of ones the browser synthesises by
+         smearing the Regular. A bold glyph outside its range falls back to a
+         synthesised Regular, as everything did before. It is not preloaded:
+         it is only fetched on pages that set bold text, and a late swap on a
+         heading is cheaper than a 15 KB request on every page. */
       @font-face {
         font-family: 'IBM Plex Mono';
         src: url('/fonts/IBMPlexMono-Regular.woff2') format('woff2'),
@@ -108,6 +115,16 @@ const documentTitle =
         unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
           U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193,
           U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        src: url('/fonts/IBMPlexMono-Bold.latin.woff2') format('woff2');
+        font-weight: 600 900;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+          U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+          U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
       }
 
       :root {
@@ -793,7 +810,11 @@ const documentTitle =
 
           try { initSmoothScroll(); } catch (e) { console.error('[Layout] initSmoothScroll failed', e); }
           try { initMagneticButtons(); } catch (e) { console.error('[Layout] initMagneticButtons failed', e); }
-          try { scrollReveal('.footer-reveal'); } catch (e) { console.error('[Layout] scrollReveal failed', e); }
+          // 'top bottom', not the default 'top 85%': the footer is the last thing on
+          // the page, so at max scroll its top sits at (100vh - its height), which
+          // is below 85% of the viewport. The default start could never fire and
+          // the footer stayed at opacity 0 on every page.
+          try { scrollReveal('.footer-reveal', { start: 'top bottom' }); } catch (e) { console.error('[Layout] scrollReveal failed', e); }
 
           // ScrollTrigger caches each trigger's start/end against the document
           // height measured at creation time. After a swap the DOM is entirely

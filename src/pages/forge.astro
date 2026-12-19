@@ -24,7 +24,7 @@ export const prerender = true;
           <!-- Hero content -->
           <div class="hero-content relative z-[10] w-full px-4 sm:px-6 lg:px-8 pointer-events-none transition-opacity duration-300">
             <div class="max-w-7xl mx-auto">
-              <h1 class="hero-title font-mono font-black tracking-tighter leading-none select-none" transition:name="page-title" transition:animate="fade">
+              <h1 class="hero-title font-mono font-black tracking-tighter leading-none select-none" aria-label="Forge" transition:name="page-title" transition:animate="fade">
                 <span class="char char-1">F</span><span class="char char-2">O</span><span class="char char-3">R</span><span class="char char-4">G</span><span class="char char-5">E</span>
               </h1>
               <p class="hero-subtitle font-mono text-primary/50 text-sm sm:text-base tracking-[0.3em] uppercase mt-6">
@@ -128,8 +128,8 @@ export const prerender = true;
               </div>
             </a>
 
-            <!-- Experiment 3 - Coming Soon -->
-            <div class="group experiment-card coming-soon-card">
+            <!-- Experiment 3 -->
+            <a href="/forge/experiment-3" class="group experiment-card" data-haptic="light">
               <!-- Corner accent marks -->
               <div class="card-corner-accent card-corner-tl"></div>
               <div class="card-corner-accent card-corner-tr"></div>
@@ -146,19 +146,20 @@ export const prerender = true;
               <div class="glow-overlay"></div>
 
               <div class="experiment-window">
-                <div class="experiment-preview coming-soon-preview">
-                  <div class="coming-soon-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-primary/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                    </svg>
-                  </div>
+                <div class="experiment-preview">
+                  <div class="shader-tile"></div>
                 </div>
                 <div class="experiment-info">
-                  <h3 class="text-xl font-mono text-primary/50 mb-2">Coming Soon</h3>
-                  <p class="text-primary/40 font-mono text-sm">New experiment in development</p>
+                  <h3 class="text-xl font-mono text-primary mb-2">Advanced Shaders</h3>
+                  <p class="text-primary/70 font-mono text-sm">Custom GLSL material with a moving gradient, fresnel rim and pulse</p>
+                </div>
+                <div class="experiment-overlay">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
                 </div>
               </div>
-            </div>
+            </a>
           </div>
           </div>
         </div>
@@ -461,7 +462,7 @@ export const prerender = true;
 
   /* The preview animations only run where the card can be hovered. On a phone
      they kept one rotating preserve-3d cube, the orb's conic-gradient sweep
-     and pulse, and the coming-soon pulse running for as long as the grid was
+     and pulse, and the shader tile's pulse running for as long as the grid was
      on screen, for previews nobody is pointing at. */
   @media (hover: hover) {
     .cube {
@@ -530,63 +531,39 @@ export const prerender = true;
     }
   }
 
-  /* Coming Soon Card Styles */
-  .coming-soon-card {
-    cursor: default;
-    opacity: 0.6;
+  /* Shader tile preview (Advanced Shaders card): the experiment's three
+     uniform colors as a gradient face inside a faint wireframe outline. */
+  .shader-tile {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    transform: rotate(45deg);
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.25), transparent 55%),
+      linear-gradient(90deg, #ff6b6b, #4ecdc4),
+      #45b7d1;
+    box-shadow: 0 0 36px rgba(78, 205, 196, 0.3);
   }
 
-  .coming-soon-card:hover {
-    transform: none;
-  }
-
-  .coming-soon-card .card-corner-accent {
-    border-color: rgba(255, 255, 255, 0.2);
-  }
-
-  .coming-soon-card:hover .card-corner-accent {
-    width: 20px;
-    height: 20px;
-    border-color: rgba(255, 255, 255, 0.3);
-    filter: none;
-  }
-
-  .coming-soon-card .card-gradient-border {
-    opacity: 0.2;
-  }
-
-  .coming-soon-card:hover .card-gradient-border {
-    opacity: 0.3;
-  }
-
-  .coming-soon-card:hover .experiment-window {
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: none;
-  }
-
-  .coming-soon-preview {
-    @apply flex items-center justify-center;
-    background: rgba(0, 0, 0, 0.3);
-  }
-
-  .coming-soon-icon {
-    @apply flex items-center justify-center w-20 h-20 rounded-full border border-primary/20;
+  .shader-tile::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
   }
 
   @media (hover: hover) {
-    .coming-soon-icon {
-      animation: pulse-subtle 3s ease-in-out infinite;
+    .shader-tile {
+      animation: shaderPulse 3s ease-in-out infinite;
     }
-  }
 
-  @keyframes pulse-subtle {
-    0%, 100% {
-      opacity: 0.5;
-      transform: scale(1);
+    .experiment-card:hover .shader-tile {
+      animation-duration: 1.5s;
     }
-    50% {
-      opacity: 0.8;
-      transform: scale(1.05);
+
+    @keyframes shaderPulse {
+      0%, 100% { transform: rotate(45deg) scale(1); filter: brightness(0.9); }
+      50% { transform: rotate(45deg) scale(1.06); filter: brightness(1.1); }
     }
   }
 

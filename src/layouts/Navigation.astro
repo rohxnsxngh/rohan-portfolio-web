@@ -2,14 +2,33 @@
 import { Image } from "astro:assets";
 import RS from "@images/RS.jpg";
 
-const currentPath = Astro.url.pathname;
+// Paths are compared with trailing slashes stripped, so "/about" and
+// "/about/" match the same link and "/" only ever matches the home page.
+// A section link stays active on its child routes (/blog/some-post/), but
+// only on a segment boundary, so "/art" does not light up on "/articles".
+const normalize = (p: string) => p.replace(/\/+$/, '') || '/';
+const currentPath = normalize(Astro.url.pathname);
 function isActive(href: string) {
-  if (href === '/') return currentPath === '/';
-  return currentPath.startsWith(href);
+  const target = normalize(href);
+  if (target === '/') return currentPath === '/';
+  return currentPath === target || currentPath.startsWith(target + '/');
 }
+const current = (href: string) => (isActive(href) ? 'page' : undefined);
+
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/about/', label: 'About' },
+  { href: '/experience/', label: 'Experience' },
+  { href: '/project/', label: 'Projects' },
+  { href: '/research/', label: 'Research' },
+  { href: '/forge/', label: 'Forge' },
+  { href: '/blog/', label: 'Writing' },
+  { href: '/art/', label: 'Art' },
+  { href: '/contact/', label: 'Contact' },
+];
 ---
 
-<nav class="nav-root fixed w-full z-50" role="navigation" aria-label="Main navigation" transition:persist>
+<nav class="nav-root fixed w-full z-50" aria-label="Main navigation" transition:persist>
   <div class="sm:px-20 px-6">
     <div class="flex justify-between items-center h-14">
       <!-- Minimal Logo - far left -->
@@ -22,34 +41,28 @@ function isActive(href: string) {
           <Image
             src={RS}
             alt="Rohan Singh logo"
-            class="h-6 w-6 rounded-full opacity-40"
+            class="nav-logo-img h-6 w-6 rounded-full"
             width={48}
             height={48}
             quality={60}
             loading="eager"
           />
-          <span class="text-primary/40 font-mono text-xs tracking-[0.3em] uppercase" aria-hidden="true">RS</span>
+          <span class="nav-logo-text font-mono text-xs tracking-[0.3em] uppercase" aria-hidden="true">RS</span>
         </a>
       </div>
 
       <!-- Desktop Navigation - far right -->
-      <div class="hidden lg:flex items-center space-x-8" role="menubar">
-        <a href="/" class={`nav-link ${isActive('/') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Home</a>
-        <a href="/about/" class={`nav-link ${isActive('/about') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>About</a>
-        <a href="/experience/" class={`nav-link ${isActive('/experience') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Experience</a>
-        <a href="/project/" class={`nav-link ${isActive('/project') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Projects</a>
-        <a href="/research/" class={`nav-link ${isActive('/research') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Research</a>
-        <a href="/forge/" class={`nav-link ${isActive('/forge') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Forge</a>
-        <a href="/blog/" class={`nav-link ${isActive('/blog') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Writing</a>
-        <a href="/art/" class={`nav-link ${isActive('/art') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Art</a>
-        <a href="/contact/" class={`nav-link ${isActive('/contact') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection" data-magnetic>Contact</a>
+      <div class="hidden lg:flex items-center space-x-8">
+        {links.map(({ href, label }) => (
+          <a href={href} class="nav-link" aria-current={current(href)} data-haptic="selection" data-magnetic>{label}</a>
+        ))}
       </div>
 
       <!-- Mobile menu button -->
       <div class="lg:hidden">
         <button
           id="mobile-menu-button"
-          class="text-primary/30 transition-colors p-3 -mr-1"
+          class="transition-colors p-3 -mr-1"
           data-haptic="light"
           aria-label="Toggle navigation menu"
           aria-expanded="false"
@@ -64,17 +77,11 @@ function isActive(href: string) {
   </div>
 
   <!-- Mobile Navigation -->
-  <div id="mobile-menu" class="hidden lg:hidden bg-black/30 backdrop-blur-md" role="menu" aria-label="Mobile navigation">
+  <div id="mobile-menu" class="hidden lg:hidden bg-black/30 backdrop-blur-md">
     <div class="sm:px-20 px-6 pt-2 pb-3 space-y-1">
-      <a href="/" class={`mobile-nav-link ${isActive('/') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">Home</a>
-      <a href="/about/" class={`mobile-nav-link ${isActive('/about') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">About</a>
-      <a href="/experience/" class={`mobile-nav-link ${isActive('/experience') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">Experience</a>
-      <a href="/project/" class={`mobile-nav-link ${isActive('/project') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">Projects</a>
-      <a href="/research/" class={`mobile-nav-link ${isActive('/research') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">Research</a>
-      <a href="/forge/" class={`mobile-nav-link ${isActive('/forge') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">Forge</a>
-      <a href="/blog/" class={`mobile-nav-link ${isActive('/blog') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">Writing</a>
-      <a href="/art/" class={`mobile-nav-link ${isActive('/art') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">Art</a>
-      <a href="/contact/" class={`mobile-nav-link ${isActive('/contact') ? 'nav-active' : ''}`} role="menuitem" data-haptic="selection">Contact</a>
+      {links.map(({ href, label }) => (
+        <a href={href} class="mobile-nav-link" aria-current={current(href)} data-haptic="selection">{label}</a>
+      ))}
     </div>
   </div>
 </nav>
@@ -104,9 +111,26 @@ function isActive(href: string) {
     z-index: -1;
   }
 
+  /* Real colour values rather than @apply text-primary/NN: the scoped
+     @apply output is not the .text-primary\/NN class, so it skipped the
+     contrast remap in Layout.astro and idle links rendered at 30% white. */
   .nav-link {
-    @apply text-primary/30 transition-colors duration-300 text-xs font-mono tracking-wider;
+    @apply transition-colors duration-300 text-xs font-mono tracking-wider;
+    color: rgba(255, 255, 255, 0.65);
     position: relative;
+  }
+
+  .nav-logo-img,
+  .nav-logo-text {
+    opacity: 0.7;
+    transition: opacity 0.3s ease;
+  }
+  .nav-logo-text {
+    color: #ffffff;
+  }
+
+  #mobile-menu-button {
+    color: rgba(255, 255, 255, 0.65);
   }
 
   /* Hover colours only where a pointer can hover. iOS Safari emulates :hover
@@ -117,24 +141,26 @@ function isActive(href: string) {
      tapped to close the menu would otherwise stay lit. */
   @media (hover: hover) {
     .nav-link:hover {
-      @apply text-primary/70;
+      color: rgba(255, 255, 255, 0.95);
     }
     .mobile-nav-link:hover {
-      @apply text-primary/80 bg-white/5;
+      color: rgba(255, 255, 255, 0.95);
+      background-color: rgba(255, 255, 255, 0.05);
     }
-    .nav-logo:hover {
-      @apply opacity-70;
+    .nav-logo:hover .nav-logo-img,
+    .nav-logo:hover .nav-logo-text {
+      opacity: 1;
     }
     #mobile-menu-button:hover {
-      @apply text-primary/60;
+      color: rgba(255, 255, 255, 0.95);
     }
   }
 
-  .nav-link.nav-active {
-    @apply text-primary/70;
+  .nav-link[aria-current="page"] {
+    color: rgba(255, 255, 255, 0.95);
   }
 
-  .nav-link.nav-active::after {
+  .nav-link[aria-current="page"]::after {
     content: '';
     position: absolute;
     bottom: -4px;
@@ -148,11 +174,20 @@ function isActive(href: string) {
      the previous py-2/text-xs rows were 32px. transition-colors rather than
      transition-all so the row does not animate layout properties. */
   .mobile-nav-link {
-    @apply block px-3 py-3 text-primary/40 transition-colors duration-300 text-sm font-mono tracking-wider;
+    @apply block px-3 py-3 transition-colors duration-300 text-sm font-mono tracking-wider;
+    color: rgba(255, 255, 255, 0.7);
   }
 
-  .mobile-nav-link.nav-active {
-    @apply text-primary/80;
+  .mobile-nav-link[aria-current="page"] {
+    color: rgba(255, 255, 255, 0.95);
+  }
+
+  @media (prefers-contrast: more) {
+    .nav-link,
+    .mobile-nav-link,
+    #mobile-menu-button {
+      color: #ffffff;
+    }
   }
 
   /* Add slide animation for mobile menu */
@@ -240,13 +275,21 @@ function isActive(href: string) {
       }, { signal });
     }
 
-    // Update active nav state (needed since nav is persisted across transitions)
-    const currentPath = window.location.pathname;
+    // Update the active link. The nav is transition:persist, so the
+    // aria-current written at build time belongs to whichever page was loaded
+    // first and has to be recomputed on every client-side navigation. Same
+    // rule as the frontmatter: trailing slashes stripped, "/" only matches
+    // "/", sections match on a segment boundary.
+    const normalize = (p: string) => p.replace(/\/+$/, '') || '/';
+    const currentPath = normalize(window.location.pathname);
     const navLinks = document.querySelectorAll<HTMLAnchorElement>('.nav-link, .mobile-nav-link');
     navLinks.forEach((link) => {
-      const href = link.getAttribute('href') || '';
-      const isActive = href === '/' ? currentPath === '/' : currentPath.startsWith(href);
-      link.classList.toggle('nav-active', isActive);
+      const target = normalize(link.getAttribute('href') || '');
+      const isActive = target === '/'
+        ? currentPath === '/'
+        : currentPath === target || currentPath.startsWith(target + '/');
+      if (isActive) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     });
 
     // Close mobile menu on navigation

@@ -95,7 +95,7 @@ export const prerender = true;
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <a href="/blog" class="hover:text-white/80 transition-colors">Blog</a>
+              <a href="/blog" class="hover:text-white/80 transition-colors">Writing</a>
             </li>
             <li aria-hidden="true">/</li>
             <li class="text-white/70 truncate max-w-[200px] sm:max-w-none">
@@ -107,20 +107,25 @@ export const prerender = true;
         <!-- Hero Section -->
         <section class="hero-section w-full sm:px-20 px-6 py-12 flex flex-col justify-center" style="min-height: 50vh;">
           <div class="w-full">
-            <h1 class="hero-title font-mono font-black tracking-tighter leading-none select-none">
-              {post.data.title.toUpperCase().split(' ').map((word, wordIndex) => {
-                let charCount = 0;
-                for (let i = 0; i < wordIndex; i++) {
-                  charCount += post.data.title.toUpperCase().split(' ')[i].length;
-                }
-                return (
-                  <span class="word">
-                    {word.split('').map((char, charIndex) => (
-                      <span class={`char char-${charCount + charIndex + 1}`}>{char}</span>
-                    ))}
-                  </span>
-                );
-              })}
+            <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={post.data.title}>
+              <span class="hero-title-letters" aria-hidden="true">
+                {post.data.title.toUpperCase().split(' ').map((word, wordIndex) => {
+                  let charCount = 0;
+                  for (let i = 0; i < wordIndex; i++) {
+                    charCount += post.data.title.toUpperCase().split(' ')[i].length;
+                  }
+                  return (
+                    <>
+                      {wordIndex > 0 && <span class="word-space">{' '}</span>}
+                      <span class="word">
+                        {word.split('').map((char, charIndex) => (
+                          <span class={`char char-${charCount + charIndex + 1}`}>{char}</span>
+                        ))}
+                      </span>
+                    </>
+                  );
+                })}
+              </span>
             </h1>
           </div>
         </section>
@@ -219,7 +224,7 @@ export const prerender = true;
               <svg class="h-4 w-4 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
               </svg>
-              <span>Back to Blog</span>
+              <span>Back to Writing</span>
             </a>
             <a
               href="/experience"
@@ -253,6 +258,12 @@ export const prerender = true;
     display: inline-block;
     white-space: nowrap;
     margin-right: 0.3em;
+  }
+
+  /* Real space between words so copy, find-in-page and reader modes see
+     separate words. Zero size: the gap still comes from .word margin. */
+  .hero-title .word-space {
+    font-size: 0;
   }
 
   .hero-title .char {
@@ -289,7 +300,7 @@ export const prerender = true;
 
   /* Story Content Typography */
   .story-content :global(h2) {
-    font-family: monospace;
+    font-family: inherit;
     font-size: clamp(1.5rem, 3vw, 2rem);
     font-weight: 700;
     color: rgba(255, 255, 255, 0.95);
@@ -297,16 +308,17 @@ export const prerender = true;
     margin-bottom: 1.5rem;
     padding-left: 2rem;
     border-left: 2px solid rgba(255, 255, 255, 0.2);
-    transition: all 0.4s ease;
+    transition: border-color 0.4s ease;
   }
 
+  /* Hover changes only the rule colour, never padding, so the heading
+     does not shift or re-wrap while someone is reading it. */
   .story-content :global(h2:hover) {
     border-left-color: rgba(255, 255, 255, 0.5);
-    padding-left: 2.5rem;
   }
 
   .story-content :global(h3) {
-    font-family: monospace;
+    font-family: inherit;
     font-size: clamp(1.25rem, 2.5vw, 1.5rem);
     font-weight: 600;
     color: rgba(255, 255, 255, 0.9);

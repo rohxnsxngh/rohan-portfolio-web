@@ -3,15 +3,20 @@ import Navbar from "../layouts/Navigation.astro";
 import Footer from "../layouts/Footer.astro";
 import Layout from "../layouts/Layout.astro";
 import Home from "../layouts/Home.astro";
+import HomeSections from "../components/home/HomeSections.astro";
 
 // Static at build time. Nothing on this page reads request-time state, so it is
 // served straight from the edge instead of invoking a function per request.
 export const prerender = true;
 ---
 
-<Layout>
+<Layout
+  title="Rohan Singh"
+  description="Co-founder of OctaPulse (YC W26), Venture Partner at Pioneer Fund, and CMU AI Engineering grad building computer vision and robotics."
+>
   <Navbar>
     <Home />
+    <HomeSections />
   </Navbar>
   <Footer />
 </Layout>

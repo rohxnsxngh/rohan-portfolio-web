@@ -15,6 +15,13 @@ const allBlogArticles: CollectionEntry<"blog">[] = (await getCollection("blog"))
   // happens to fall and looks like it was never added.
   .sort((a, b) => String(b.data.date).localeCompare(String(a.data.date)));
 
+// Same normalization as src/pages/blog/[...slug].astro: frontmatter writes the
+// finished state as "Complete", "Completed" or "Published", in any case.
+const isPublished = (status?: string) => {
+  const s = String(status ?? "").trim().toLowerCase().replace(/\s+/g, "-");
+  return s === "complete" || s === "completed" || s === "published";
+};
+
 // Category definitions with keywords that map articles to categories
 const categoryDefinitions = [
   {
@@ -136,9 +143,9 @@ export const prerender = true;
 
           <!-- MASSIVE title display -->
           <div class="name-display mb-6 sm:mb-10">
-            <h1 class="hero-name font-mono font-black tracking-tighter leading-none select-none" transition:name="page-title" transition:animate="fade">
+            <h1 class="hero-name font-mono font-black tracking-tighter leading-none select-none" aria-label="Writing" transition:name="page-title" transition:animate="fade">
               <div class="name-line">
-                <span class="char char-1">C</span><span class="char char-2">H</span><span class="char char-3">R</span><span class="char char-4">O</span><span class="char char-5">N</span><span class="char char-6">I</span><span class="char char-7">C</span><span class="char char-8">L</span><span class="char char-9">E</span><span class="char char-10">S</span>
+                <span class="char char-1">W</span><span class="char char-2">R</span><span class="char char-3">I</span><span class="char char-4">T</span><span class="char char-5">I</span><span class="char char-6">N</span><span class="char char-7">G</span>
               </div>
             </h1>
           </div>
@@ -361,7 +368,7 @@ export const prerender = true;
                         <!-- Article List (Collapsible Content) -->
                         <div class="category-content pl-4 mt-1 space-y-1 overflow-hidden">
                           {articles.map((article, index) => {
-                            const isComplete = article.data.status === "Complete";
+                            const isComplete = isPublished(article.data.status);
                             const globalIndex = allBlogArticles.findIndex(a => a.slug === article.slug);
                             return (
                               <button
@@ -398,10 +405,7 @@ export const prerender = true;
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="blogGrid">
           {allBlogArticles.map((article) => {
             const tags: string[] = article.data.tags || [];
-            const defaultStatus = "Coming Soon";
-            const actualStatus = article.data.status || defaultStatus;
-            const isComplete = actualStatus === "Complete";
-            const statusDisplay = isComplete ? "Complete" : defaultStatus;
+            const isComplete = isPublished(article.data.status);
             const readingTime = calculateReadingTime(article.body);
 
             return (
@@ -425,9 +429,11 @@ export const prerender = true;
                   <div class="flex flex-col h-full">
                     <div class="flex justify-between items-start mb-3">
                       <h2 class="text-xl font-bold group-hover:text-primary/90 transition-colors">{article.data.title}</h2>
-                      <span class={`px-2 py-0.5 ml-2 rounded-full text-xs whitespace-nowrap flex-shrink-0 ${isComplete ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200'}`}>
-                        {statusDisplay}
-                      </span>
+                      {!isComplete && (
+                        <span class="px-2 py-0.5 ml-2 rounded-full border text-xs whitespace-nowrap flex-shrink-0 bg-yellow-500/10 text-yellow-300 border-yellow-500/30">
+                          Coming Soon
+                        </span>
+                      )}
                     </div>
                     <div class="flex items-center gap-3 text-sm text-primary/60 mb-4">
                       <span>{formatContentDate(article.data.date)}</span>
@@ -1243,9 +1249,10 @@ export const prerender = true;
 
   @media (max-width: 640px) {
     .hero-name {
-      /* 9vw put CHRONICLES at 35px inside a full-height hero, which read as a
-         label, not a title. 15vw at -0.03em is the largest size whose ten
-         0.6em-advance glyphs still fit a 320px viewport minus the px-4 gutter. */
+      /* 9vw put the title at 35px inside a full-height hero, which read as a
+         label, not a title. 15vw at -0.03em was sized so ten 0.6em-advance
+         glyphs fit a 320px viewport minus the px-4 gutter; WRITING is seven,
+         so it has room to spare. */
       font-size: clamp(1.2rem, 15vw, 5rem);
       letter-spacing: -0.03em;
     }

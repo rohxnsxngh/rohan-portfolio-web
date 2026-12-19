@@ -21,8 +21,14 @@ const validProjects = allProjects.filter(
   (project) => project && project.data && project.data.title
 );
 
-// Sort projects by status with fallback values
+// Featured projects are pinned first (in their own status/date order), then
+// everything else by status with fallback values. Array.prototype.sort is
+// stable, so entries that compare equal keep their collection order.
 const sortedProjects = [...validProjects].sort((a, b) => {
+  const featuredCompare =
+    Number(b.data?.featured === true) - Number(a.data?.featured === true);
+  if (featuredCompare !== 0) return featuredCompare;
+
   // Default status if missing
   const statusA = a.data?.status || "completed";
   const statusB = b.data?.status || "completed";
@@ -81,7 +87,7 @@ export const prerender = true;
 
           <!-- MASSIVE title display -->
           <div class="name-display mb-6 sm:mb-10">
-            <h1 class="hero-name font-mono font-black tracking-tighter leading-none select-none" transition:name="page-title" transition:animate="fade">
+            <h1 class="hero-name font-mono font-black tracking-tighter leading-none select-none" aria-label="Projects" transition:name="page-title" transition:animate="fade">
               <div class="name-line">
                 <span class="char char-1">P</span><span class="char char-2">R</span><span class="char char-3">O</span><span class="char char-4">J</span><span class="char char-5">E</span><span class="char char-6">C</span><span class="char char-7">T</span><span class="char char-8">S</span>
               </div>

@@ -44,7 +44,7 @@ export const prerender = true;
 
           <!-- MASSIVE title display -->
           <div class="name-display mb-6 sm:mb-10">
-            <h1 class="contact-title font-mono font-black tracking-tighter leading-none select-none" transition:name="page-title" transition:animate="fade">
+            <h1 class="contact-title font-mono font-black tracking-tighter leading-none select-none" aria-label="Contact" transition:name="page-title" transition:animate="fade">
               <span class="char char-1">C</span><span class="char char-2">O</span><span class="char char-3">N</span><span class="char char-4">T</span><span class="char char-5">A</span><span class="char char-6">C</span><span class="char char-7">T</span>
             </h1>
           </div>
@@ -81,14 +81,14 @@ export const prerender = true;
             </a>
 
             <a
-              href="/"
+              href="/blog/"
               class="cta-secondary group inline-flex items-center text-primary/70 hover:text-primary font-mono text-sm sm:text-base tracking-wider transition-all duration-300"
               data-haptic="light"
             >
-              Back to home
+              Read my writing
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                class="h-4 w-4 ml-2 group-hover:-translate-x-1 transition-transform"
+                class="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -97,7 +97,7 @@ export const prerender = true;
                   stroke-linecap="round"
                   stroke-linejoin="round"
                   stroke-width="2"
-                  d="M7 16l-4-4m0 0l4-4m-4 4h18"></path>
+                  d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
               </svg>
             </a>
           </div>

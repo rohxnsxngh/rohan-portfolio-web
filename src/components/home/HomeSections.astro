@@ -1,0 +1,344 @@
+---
+// The three sections under the home hero: what Rohan is doing now, a short
+// list of selected work, and the latest writing. Everything is read from the
+// content collections at build time, so a new post or project shows up here
+// without touching this file.
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import { formatContentDate } from "../../scripts/formatDate";
+import { allowedWidths, getImageSize } from "../../utils/imageSize";
+
+// ---- NOW -------------------------------------------------------------------
+// One sentence each, taken from the experience entries' own descriptions.
+const NOW = [
+  {
+    slug: "octapulse-cto",
+    org: "OctaPulse",
+    role: "Co-founder · YC W26",
+    blurb:
+      "Computer vision and robotics to build a digital twin of a fish farm, so the world can grow more food from the same water.",
+  },
+  {
+    slug: "pioneer-fund-venture-partner",
+    org: "Pioneer Fund",
+    role: "Venture Partner",
+    blurb:
+      "Helping a seed fund of 500+ Y Combinator alumni back the next wave of robotics, computer vision and hardware founders.",
+  },
+  {
+    slug: "emeritus-cmu-instructor",
+    org: "CMU x Emeritus",
+    role: "Teaching Staff · Agentic AI Program",
+    blurb:
+      "Teaching the Guided Virtual Labs and running office hours for Carnegie Mellon's seven-week Agentic AI Program.",
+  },
+];
+
+// Fail the build rather than ship a card that links to a 404.
+const experienceSlugs = new Set(
+  (await getCollection("experience")).map((entry) => entry.slug),
+);
+for (const item of NOW) {
+  if (!experienceSlugs.has(item.slug)) {
+    throw new Error(`HomeSections: no experience entry "${item.slug}"`);
+  }
+}
+
+// ---- SELECTED WORK ---------------------------------------------------------
+// Slugs as Astro generates them (lowercased from the filename).
+const WORK_SLUGS = [
+  "octapulse",
+  "mogo-modular-soft-robotics",
+  "efficient-3d-point-cloud-processing",
+  "biorobotics",
+];
+
+const projects = await getCollection("project");
+const work = WORK_SLUGS.map((slug) => {
+  const entry = projects.find((p) => p.slug.toLowerCase() === slug);
+  if (!entry) throw new Error(`HomeSections: no project entry "${slug}"`);
+  return entry;
+});
+
+// Same normalisation as ProjectImage.astro: the image field is written as
+// "/images/x", "images/x" or "@images/x" across the collections.
+const toPublicPath = (path: string) =>
+  path.replace(/^@?\/?images\//, "/images/");
+
+// Card media is 16:10. Widths stay on Vercel's allowed list (see imageSize.ts):
+// the widest slot is a 2-column tablet card, about 470 CSS px, so 1080 covers
+// it at 2x.
+const workCards = work.map((entry) => {
+  const src = toPublicPath(entry.data.image);
+  const size = getImageSize(src);
+  const widths = allowedWidths(size.naturalWidth, [640, 828, 1080]);
+  const width = widths[widths.length - 1] ?? 1080;
+  return {
+    href: `/project/${entry.slug}/`,
+    title: entry.data.title.split(":")[0].trim(),
+    subtitle: entry.data.title.includes(":")
+      ? entry.data.title.slice(entry.data.title.indexOf(":") + 1).trim()
+      : "",
+    description: entry.data.description,
+    tags: entry.data.tags.slice(0, 3),
+    src,
+    width,
+    height: Math.round((width * 10) / 16),
+    widths,
+  };
+});
+
+// ---- LATEST WRITING --------------------------------------------------------
+// Same rules as src/pages/rss.xml.js: a "draft" or "coming soon" status is out,
+// and so is a stub body. Ties on date (most posts are month-precision) fall
+// back to the title so the order does not depend on filename order.
+const STUB_WORD_FLOOR = 150;
+const isPublished = (entry: CollectionEntry<"blog">) => {
+  const status = String(entry.data.status ?? "").trim().toLowerCase();
+  if (status === "coming soon" || status === "draft") return false;
+  const words = String(entry.body ?? "").split(/\s+/).filter(Boolean).length;
+  return words >= STUB_WORD_FLOOR;
+};
+
+const latestPosts = (await getCollection("blog"))
+  .filter(isPublished)
+  .sort(
+    (a, b) =>
+      String(b.data.date).localeCompare(String(a.data.date)) ||
+      a.data.title.localeCompare(b.data.title),
+  )
+  .slice(0, 3);
+---
+
+<div class="home-sections relative bg-secondary" id="home-sections">
+  <div class="absolute inset-0 home-grid opacity-10 pointer-events-none" aria-hidden="true"></div>
+
+  <div class="relative z-[1] px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto">
+
+      <!-- NOW -->
+      <section class="home-section" aria-labelledby="home-now-label">
+        <h2 id="home-now-label" class="home-label home-reveal font-mono text-sm tracking-[0.3em] uppercase text-primary/50">
+          // NOW
+        </h2>
+        <ul class="grid grid-cols-1 md:grid-cols-3 gap-6" role="list">
+          {NOW.map((item) => (
+            <li class="home-reveal">
+              <a href={`/experience/${item.slug}/`} class="home-card group h-full p-6 sm:p-7" data-haptic="light">
+                <span class="font-mono text-xs tracking-[0.2em] uppercase text-primary/60">{item.role}</span>
+                <span class="mt-3 block font-mono text-xl sm:text-2xl font-bold text-primary">{item.org}</span>
+                <span class="mt-4 block text-sm sm:text-base leading-relaxed text-primary/70">{item.blurb}</span>
+                <span class="home-more mt-6 font-mono text-xs tracking-[0.2em] uppercase">Read more <span aria-hidden="true">→</span></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- SELECTED WORK -->
+      <section class="home-section" aria-labelledby="home-work-label">
+        <div class="home-head">
+          <h2 id="home-work-label" class="home-label home-reveal font-mono text-sm tracking-[0.3em] uppercase text-primary/50">
+            // SELECTED WORK
+          </h2>
+          <a href="/project/" class="home-all font-mono text-sm tracking-wider">All work <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" role="list">
+          {workCards.map((card) => (
+            <li class="home-reveal">
+              <a href={card.href} class="home-card group h-full overflow-hidden" data-haptic="light">
+                <div class="home-media">
+                  <Image
+                    src={card.src}
+                    alt=""
+                    width={card.width}
+                    height={card.height}
+                    widths={card.widths}
+                    sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 72px) / 2), (max-width: 1343px) calc((100vw - 136px) / 4), 302px"
+                    format="webp"
+                    quality={80}
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover object-center"
+                  />
+                </div>
+                <div class="p-5 sm:p-6 flex flex-col flex-1">
+                  <span class="block font-mono text-lg font-bold text-primary leading-snug">{card.title}</span>
+                  {card.subtitle && (
+                    <span class="mt-1 block font-mono text-xs text-primary/60 leading-snug">{card.subtitle}</span>
+                  )}
+                  <span class="home-clamp mt-3 block text-sm leading-relaxed text-primary/70">{card.description}</span>
+                  <span class="mt-auto pt-4 flex flex-wrap gap-2">
+                    {card.tags.map((tag) => (
+                      <span class="font-mono text-[0.7rem] px-2 py-1 rounded border border-primary/15 text-primary/60">{tag}</span>
+                    ))}
+                  </span>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- LATEST WRITING -->
+      {latestPosts.length > 0 && (
+        <section class="home-section" aria-labelledby="home-writing-label">
+          <div class="home-head">
+            <h2 id="home-writing-label" class="home-label home-reveal font-mono text-sm tracking-[0.3em] uppercase text-primary/50">
+              // LATEST WRITING
+            </h2>
+            <a href="/blog/" class="home-all font-mono text-sm tracking-wider">All writing <span aria-hidden="true">→</span></a>
+          </div>
+          <ul class="grid grid-cols-1 md:grid-cols-3 gap-6" role="list">
+            {latestPosts.map((post) => (
+              <li class="home-reveal">
+                <a href={`/blog/${post.slug}/`} class="home-card group h-full p-6 sm:p-7" data-haptic="light">
+                  <time datetime={post.data.date} class="font-mono text-xs tracking-[0.2em] uppercase text-primary/60">
+                    {formatContentDate(post.data.date)}
+                  </time>
+                  <span class="mt-3 block font-mono text-lg font-bold text-primary leading-snug">{post.data.title}</span>
+                  <span class="home-clamp mt-3 block text-sm leading-relaxed text-primary/70">{post.data.description}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+    </div>
+  </div>
+</div>
+
+<style>
+  .home-sections {
+    padding-top: clamp(4rem, 10vw, 8rem);
+    padding-bottom: clamp(4rem, 8vw, 6rem);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .home-grid {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 100px 100px;
+  }
+
+  .home-section + .home-section {
+    margin-top: clamp(4rem, 9vw, 7rem);
+  }
+
+  .home-label {
+    margin-bottom: 2rem;
+  }
+
+  .home-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .home-head .home-label {
+    margin-bottom: 0;
+  }
+
+  .home-all {
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.2);
+    text-underline-offset: 6px;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+  }
+
+  .home-all:hover,
+  .home-all:focus-visible {
+    color: #ffffff;
+    text-decoration-color: rgba(255, 255, 255, 0.6);
+  }
+
+  /* Cards: color and border only on hover, so nothing moves or reflows. */
+  .home-card {
+    display: flex;
+    flex-direction: column;
+    background: rgba(10, 10, 10, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.75rem;
+    transition: border-color 0.25s ease, background-color 0.25s ease;
+  }
+
+  .home-card:hover,
+  .home-card:focus-visible {
+    border-color: rgba(255, 255, 255, 0.4);
+    background: rgba(22, 22, 22, 0.95);
+  }
+
+  .home-card:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.8);
+    outline-offset: 3px;
+  }
+
+  .home-more {
+    margin-top: auto;
+    padding-top: 1.5rem;
+    color: rgba(255, 255, 255, 0.6);
+    transition: color 0.25s ease;
+  }
+
+  .home-card:hover .home-more,
+  .home-card:focus-visible .home-more {
+    color: #ffffff;
+  }
+
+  .home-media {
+    aspect-ratio: 16 / 10;
+    background: #111;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .home-media img {
+    opacity: 0.85;
+    transition: opacity 0.25s ease;
+  }
+
+  .home-card:hover .home-media img,
+  .home-card:focus-visible .home-media img {
+    opacity: 1;
+  }
+
+  .home-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>
+
+<script>
+  import { onPageReady } from '../../scripts/pageReady';
+  import { batchScrollReveal } from '../../scripts/animations';
+  import gsap from 'gsap';
+
+  // Content is fully visible in the HTML. The reveal only hides it once this
+  // script runs, and batchScrollReveal skips hiding under reduced motion.
+  onPageReady(() => {
+    if (!document.getElementById('home-sections')) return;
+
+    batchScrollReveal('#home-sections .home-reveal', { start: 'top 90%' });
+
+    // The site-wide straggler sweep in animations.ts does not know these
+    // selectors, so run the same check here: anything in view that a
+    // mis-measured trigger left at opacity 0 is faded in.
+    window.setTimeout(() => {
+      document.querySelectorAll<HTMLElement>('#home-sections .home-reveal').forEach((el) => {
+        if (parseFloat(getComputedStyle(el).opacity) >= 0.05) return;
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) return;
+        gsap.to(el, { opacity: 1, y: 0, duration: 0.3 });
+      });
+    }, 2200);
+  });
+</script>

@@ -151,28 +151,51 @@
     opacity: 1;
   }
 
-  /* Hide system cursor globally on desktop */
+  /* Hide the system cursor on desktop, but only once the script has drawn the
+     custom one (it adds html.has-custom-cursor on the first mousemove). If the
+     script fails or never runs, the native cursor stays. */
   @media (hover: hover) and (pointer: fine) {
-    *,
-    *::before,
-    *::after,
-    body,
-    body *,
-    a,
-    a *,
-    button,
-    button *,
-    [role="button"],
-    input,
-    textarea,
-    select,
-    *:hover,
-    *:active,
-    *:focus,
-    *:link,
-    *:visited {
+    html.has-custom-cursor,
+    html.has-custom-cursor *,
+    html.has-custom-cursor *::before,
+    html.has-custom-cursor *::after {
       cursor: none !important;
     }
+
+    /* Text fields and article prose get the native I-beam back, so a reader
+       can see where a selection or caret will land. :where keeps these at the
+       same specificity as the rule above, so source order decides. */
+    html.has-custom-cursor :where(
+      input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"], [type="image"]),
+      textarea,
+      [contenteditable]:not([contenteditable="false"]),
+      [contenteditable]:not([contenteditable="false"]) *,
+      .markdown-content,
+      .markdown-content *,
+      .story-content p,
+      .story-content p *,
+      .story-content li,
+      .story-content li *
+    ) {
+      cursor: text !important;
+    }
+
+    /* A select is a menu, not a text field: plain arrow. */
+    html.has-custom-cursor select {
+      cursor: default !important;
+    }
+
+    /* Links and buttons inside prose keep the custom cursor. */
+    html.has-custom-cursor :where(.markdown-content, .story-content) :where(a, a *, button, button *) {
+      cursor: none !important;
+    }
+  }
+
+  /* Over text the native I-beam is showing, so the custom cursor steps aside. */
+  body.cursor-text #cursor-dot,
+  body.cursor-text #cursor-outline,
+  body.cursor-text #cursor-label {
+    opacity: 0 !important;
   }
 
   /* Restore cursor on mobile */
@@ -222,6 +245,30 @@
     let outlineY = 0;
     let isInitialized = false;
 
+    // Reduced motion: the dot and outline sit on the pointer instead of
+    // easing after it, and no pixel trail is drawn.
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reduceMotion = reducedMotionQuery.matches;
+    reducedMotionQuery.addEventListener?.('change', (e) => {
+      reduceMotion = e.matches;
+      if (reduceMotion) pixelBlocks.length = 0;
+    });
+
+    // Must match the cursor: text rules in the style block above.
+    const TEXT_TARGETS = [
+      'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"], [type="image"])',
+      'textarea',
+      '[contenteditable]:not([contenteditable="false"])',
+      '.markdown-content',
+      '.story-content p',
+      '.story-content li',
+    ].join(', ');
+    const PROSE_CONTROLS = '.markdown-content a, .markdown-content button, .story-content a, .story-content button';
+
+    function isTextTarget(el: Element): boolean {
+      return !!el.closest(TEXT_TARGETS) && !el.closest(PROSE_CONTROLS);
+    }
+
     // Refs are MUTABLE — view transitions can swap the cursor element, in which
     // case the references below need to be re-pointed at the fresh DOM nodes.
     let dot = document.getElementById('cursor-dot');
@@ -264,6 +311,7 @@
 
   // Add pixelated block
   function addPixelBlock(x: number, y: number) {
+    if (reduceMotion) return;
     const types: Array<'solid' | 'hollow' | 'dot'> = ['solid', 'hollow', 'dot'];
     pixelBlocks.push({
       x: x + (Math.random() - 0.5) * 20,
@@ -309,9 +357,11 @@
       place(outline, outlineX, outlineY);
       place(cursorLabel, outlineX, outlineY);
 
-      // Show cursor elements now that we have the correct position
+      // Show cursor elements now that we have the correct position, and only
+      // now hide the system cursor (see html.has-custom-cursor in the styles).
       if (dot) dot.classList.add('cursor-initialized');
       if (outline) outline.classList.add('cursor-initialized');
+      document.documentElement.classList.add('has-custom-cursor');
       return;
     }
 
@@ -345,6 +395,9 @@
 
   document.addEventListener('mouseover', (e) => {
     const target = e.target as HTMLElement;
+    // mouseover fires on every element the pointer enters, so toggling here
+    // tracks text regions without a matching mouseout.
+    document.body.classList.toggle('cursor-text', isTextTarget(target));
     if (target.closest(interactiveElements)) {
       document.body.classList.add('cursor-hover');
     }
@@ -418,8 +471,8 @@
     const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.1);
     lastTime = now;
 
-    const kDot = 1 - Math.exp(-DOT_RATE * dt);
-    const kOutline = 1 - Math.exp(-OUTLINE_RATE * dt);
+    const kDot = reduceMotion ? 1 : 1 - Math.exp(-DOT_RATE * dt);
+    const kOutline = reduceMotion ? 1 : 1 - Math.exp(-OUTLINE_RATE * dt);
 
     cursorX += (mouseX - cursorX) * kDot;
     cursorY += (mouseY - cursorY) * kDot;
@@ -505,6 +558,12 @@
   // in the live DOM (persist may have moved the original, or — if the auto persist
   // key drifted — Astro may have rendered a fresh one). Re-apply the visible-state
   // class and inline positions so the cursor doesn't pop back to opacity:0.
+  // Carry the class onto the incoming document so the native cursor does not
+  // flash between the swap and after-swap.
+  document.addEventListener('astro:before-swap', (e) => {
+    if (isInitialized) (e as any).newDocument?.documentElement?.classList.add('has-custom-cursor');
+  });
+
   document.addEventListener('astro:after-swap', () => {
     dot = document.getElementById('cursor-dot');
     outline = document.getElementById('cursor-outline');
@@ -516,6 +575,9 @@
     canvasDirty = false;
 
     if (isInitialized) {
+      // The swap copies the new page's <html> attributes over the old ones,
+      // which drops this class.
+      document.documentElement.classList.add('has-custom-cursor');
       if (dot) dot.classList.add('cursor-initialized');
       if (outline) outline.classList.add('cursor-initialized');
       place(dot, cursorX, cursorY);
@@ -524,7 +586,7 @@
     }
 
     // Body classes don't survive body replacement — clear stuck states.
-    document.body.classList.remove('cursor-hover', 'cursor-click', 'cursor-press');
+    document.body.classList.remove('cursor-hover', 'cursor-click', 'cursor-press', 'cursor-text');
 
     // A card carrying [data-cursor-label] can be removed from the DOM by a
     // click-triggered navigation before its mouseout fires, leaving the label

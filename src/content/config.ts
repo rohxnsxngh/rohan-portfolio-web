@@ -25,6 +25,8 @@ const projectCollection = defineCollection({
     github: z.string().optional(),
     demo: z.string().optional(),
     kaggle: z.string().optional(),
+    // Pins the entry to the top of /project, ahead of the status/date order.
+    featured: z.boolean().optional(),
     images: z.array(z.object({
       src: z.string(),
       alt: z.string()

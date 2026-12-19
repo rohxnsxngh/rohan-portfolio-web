@@ -112,20 +112,25 @@ export const prerender = true;
             <div class="hero-section sm:px-20 px-6 py-16">
               <!-- Giant Project Title -->
               <div class="header-section mb-12">
-                <h1 class="hero-title font-mono font-black tracking-tighter leading-none select-none">
-                  {project.data.title.toUpperCase().split(' ').map((word: string, wordIndex: number) => {
-                    let charCount = 0;
-                    for (let i = 0; i < wordIndex; i++) {
-                      charCount += project.data.title.toUpperCase().split(' ')[i].length;
-                    }
-                    return (
-                      <span class="word">
-                        {word.split('').map((char: string, charIndex: number) => (
-                          <span class={`char char-${charCount + charIndex + 1}`}>{char}</span>
-                        ))}
-                      </span>
-                    );
-                  })}
+                <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={project.data.title}>
+                  <span class="hero-title-letters" aria-hidden="true">
+                    {project.data.title.toUpperCase().split(' ').map((word: string, wordIndex: number) => {
+                      let charCount = 0;
+                      for (let i = 0; i < wordIndex; i++) {
+                        charCount += project.data.title.toUpperCase().split(' ')[i].length;
+                      }
+                      return (
+                        <>
+                          {wordIndex > 0 && <span class="word-space">{' '}</span>}
+                          <span class="word">
+                            {word.split('').map((char: string, charIndex: number) => (
+                              <span class={`char char-${charCount + charIndex + 1}`}>{char}</span>
+                            ))}
+                          </span>
+                        </>
+                      );
+                    })}
+                  </span>
                 </h1>
                 <div class="accent-line mt-6"></div>
               </div>
@@ -341,6 +346,12 @@ export const prerender = true;
   }
 
   /* Character animations */
+  /* Real space between words so copy, find-in-page and reader modes see
+     separate words. Zero size: the gap still comes from .word margin. */
+  .hero-title .word-space {
+    font-size: 0;
+  }
+
   .hero-title .char {
     display: inline-block;
   }
@@ -483,7 +494,7 @@ export const prerender = true;
 
   /* Enhance markdown content to match about page */
   .story-content :global(h2) {
-    font-family: monospace;
+    font-family: inherit;
     font-size: clamp(1.5rem, 3vw, 2rem);
     font-weight: 700;
     color: rgba(255, 255, 255, 0.95);
@@ -491,16 +502,17 @@ export const prerender = true;
     margin-bottom: 1.5rem;
     padding-left: 2rem;
     border-left: 2px solid rgba(255, 255, 255, 0.2);
-    transition: all 0.4s ease;
+    transition: border-color 0.4s ease;
   }
 
+  /* Hover changes only the rule colour, never padding, so the heading
+     does not shift or re-wrap while someone is reading it. */
   .story-content :global(h2:hover) {
     border-left-color: rgba(255, 255, 255, 0.5);
-    padding-left: 2.5rem;
   }
 
   .story-content :global(h3) {
-    font-family: monospace;
+    font-family: inherit;
     font-size: clamp(1.125rem, 2.5vw, 1.5rem);
     font-weight: 600;
     color: rgba(255, 255, 255, 0.9);
@@ -632,10 +644,6 @@ export const prerender = true;
       font-size: 1.25rem;
       padding-left: 1rem;
       margin-top: 2rem;
-    }
-
-    .story-content :global(h2:hover) {
-      padding-left: 1.25rem;
     }
 
     .story-content :global(h3) {
