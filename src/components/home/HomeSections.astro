@@ -36,7 +36,7 @@ const NOW = [
 ];
 
 // Fail the build rather than ship a card that links to a 404.
-const experienceSlugs = new Set(
+const experienceSlugs = new Set<string>(
   (await getCollection("experience")).map((entry) => entry.slug),
 );
 for (const item of NOW) {

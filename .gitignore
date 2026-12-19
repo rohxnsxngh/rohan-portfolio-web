@@ -46,3 +46,5 @@ pnpm-debug.log*
 !*.glb
 !*.gltf
 !public/models/**
+.vercel
+.env*.local
