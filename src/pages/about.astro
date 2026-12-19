@@ -15,7 +15,7 @@ export const prerender = true;
     <div class="flex-grow">
       <Navbar>
         <!-- HERO SECTION WITH PARTICLE EFFECT -->
-        <div class="hero-section relative min-h-screen bg-secondary flex items-center justify-center overflow-hidden" id="hero-section">
+        <div class="hero-section relative min-h-[78vh] bg-secondary flex items-center justify-center overflow-hidden" id="hero-section">
           <!-- Particle background -->
           <ArtParticleViewer mouseRadius={6.0} />
 
@@ -51,7 +51,7 @@ export const prerender = true;
           <div class="absolute inset-0 tech-grid opacity-10 z-0 pointer-events-none"></div>
 
           <!-- Main Content -->
-          <div class="relative z-10 sm:px-20 px-6 py-12">
+          <div class="relative z-10 sm:px-20 px-6 pt-4 pb-12">
 
             <!-- HERO SECTION WITH PROFILE -->
             <div class="hero-grid grid grid-cols-1 lg:grid-cols-2 gap-12 mb-20">
@@ -88,9 +88,34 @@ export const prerender = true;
                 <h2 class="intro-name font-mono font-bold text-4xl sm:text-6xl mb-6 text-primary">
                   Rohan Singh
                 </h2>
-                <p class="intro-tagline text-lg sm:text-xl text-primary/70 leading-relaxed">
-                  Welcome to my digital scrapbook.
+                <p class="intro-tagline">
+                  I build computer vision and robotics for the physical world, and help other founders do the same.
                 </p>
+
+                <!-- At a glance: current roles and education, each linking to its page -->
+                <dl class="glance">
+                  <div class="glance-row">
+                    <dt>Now</dt>
+                    <dd>
+                      <a href="/experience/octapulse-cto/" class="glance-link">Co-founder, OctaPulse (YC W26)</a>
+                      <a href="/experience/pioneer-fund-venture-partner/" class="glance-link">Venture Partner, Pioneer Fund</a>
+                      <a href="/experience/emeritus-cmu-instructor/" class="glance-link">Teaching Staff, CMU &times; Emeritus</a>
+                    </dd>
+                  </div>
+                  <div class="glance-row">
+                    <dt>Education</dt>
+                    <dd>
+                      <span>M.S. AI Engineering, Carnegie Mellon</span>
+                      <span>B.S. Mechanical Engineering, Texas A&amp;M</span>
+                    </dd>
+                  </div>
+                </dl>
+
+                <div class="intro-actions">
+                  <a href="/Rohan_Singh_Resume.pdf" class="intro-action" target="_blank" rel="noopener noreferrer" data-haptic="light">Resume</a>
+                  <a href="https://www.linkedin.com/in/rohxnsxngh/" class="intro-action" target="_blank" rel="noopener noreferrer" data-haptic="light">LinkedIn</a>
+                  <a href="/contact/" class="intro-action" data-haptic="light">Get in touch</a>
+                </div>
               </div>
             </div>
 
@@ -100,9 +125,11 @@ export const prerender = true;
                 <h3 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-4">
                   // ORIGINS
                 </h3>
-                <p class="story-text text-lg sm:text-xl text-primary/80 leading-relaxed">
+                <p class="story-text">
                   I was born in <span class="highlight">Goa, India</span>, and moved to the U.S. when I was around
                   eight years old. Growing up, I was always drawn to two things—<span class="highlight-alt">sports and building</span>.
+                  </p>
+                <p class="story-text">
                   Tennis and soccer were my first obsessions, and I poured countless hours into them, eventually walking onto
                   <span class="highlight">Texas A&M's Division 1 tennis team</span> before COVID changed everything.
                   That shift pushed me to channel my competitive drive into something else: <span class="highlight-alt">engineering</span>.
@@ -114,7 +141,7 @@ export const prerender = true;
                 <p class="video-caption text-center italic text-sm font-thin text-primary/50 mb-6">
                   A glimpse of retired me playing somewhere in Jamaica
                 </p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="video-grid grid grid-cols-2 gap-4 sm:gap-6">
                   <!-- First video -->
                   <div class="video-wrapper">
                     <!-- No `autoplay` and preload="none": these two clips are 16.85 MB
@@ -171,19 +198,23 @@ export const prerender = true;
                 <h3 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-4">
                   // JOURNEY
                 </h3>
-                <p class="story-text text-lg sm:text-xl text-primary/80 leading-relaxed">
+                <p class="story-text">
                   That passion led me to <span class="highlight">Texas A&M</span>, where I earned a B.S. in Mechanical Engineering
-                  with minors in Applied Mathematics and Statistics. My journey through tech has been diverse and exciting—from
+                  with minors in Applied Mathematics and Statistics. </p>
+                <p class="story-text">
+                  My journey through tech has been diverse and exciting—from
                   developing robotics projects at my University clubs as well as working at industry giants like
-                  <span class="company-tag cyan">ASML</span>,
-                  <span class="company-tag red">Toyota</span>,
-                  <span class="company-tag red-bright">Tesla</span>, and
-                  <span class="company-tag green">NVIDIA</span>.
+                  <a href="/experience/asml-robotics-intern/" class="story-link">ASML</a>,
+                  <a href="/experience/toyota/" class="story-link">Toyota</a>,
+                  <a href="/experience/tesla-software-intern-2023/" class="story-link">Tesla</a>, and
+                  <a href="/experience/nvidia-cad-intern/" class="story-link">NVIDIA</a>.
+                  </p>
+                <p class="story-text">
                   From there I went to <span class="highlight">Carnegie Mellon University</span>, where I completed an
                   M.S. in Artificial Intelligence Engineering, diving deep into AI, robotics, and control systems—exploring
                   how machines can learn and adapt in dynamic environments. I've stayed connected to CMU as
-                  <a href="/experience/emeritus-cmu-instructor" class="highlight">teaching staff</a> for the
-                  <span class="company-tag red">Emeritus x CMU</span> Agentic AI Program, where I teach the hands-on labs and run office hours.
+                  <a href="/experience/emeritus-cmu-instructor/" class="story-link">teaching staff</a> for the
+                  Emeritus x CMU Agentic AI Program, where I teach the hands-on labs and run office hours.
                 </p>
               </div>
 
@@ -191,19 +222,36 @@ export const prerender = true;
                 <h3 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-4">
                   // VISION
                 </h3>
-                <p class="story-text text-lg sm:text-xl text-primary/80 leading-relaxed">
+                <p class="story-text">
                   Beyond my formal roles, I'm a <span class="highlight-alt">startup enthusiast</span> and founder of
-                  <span class="company-tag blue"><a href="https://www.quaternionstudios.com/" target="_blank" rel="noopener noreferrer">Quaternion Studios</a></span>
-                  and co-founder of <span class="company-tag cyan"><a href="https://www.tryoctapulse.com/" target="_blank" rel="noopener noreferrer">OctaPulse (YC W26)</a></span>.
+                  <a href="/experience/quaternion-studios/" class="story-link">Quaternion Studios</a>
+                  and co-founder of <a href="/experience/octapulse-cto/" class="story-link">OctaPulse (YC W26)</a>.
+                  </p>
+                <p class="story-text">
                   I'm deeply passionate about building companies in the hardware space that contribute to a truly abundant future,
-                  and as a <a href="/experience/pioneer-fund-venture-partner" class="highlight-alt">Venture Partner</a> at
-                  <span class="company-tag green"><a href="https://www.pioneerfund.vc/" target="_blank" rel="noopener noreferrer">Pioneer Fund</a></span>
+                  and as a Venture Partner at
+                  <a href="/experience/pioneer-fund-venture-partner/" class="story-link">Pioneer Fund</a>
                   I help back the founders building it next.
                   My goal is to bridge cutting-edge AI with practical engineering solutions that solve real-world problems.
+                  </p>
+                <p class="story-text">
                   When I'm not working on projects, you'll find me playing pickup basketball, exploring new breweries,
                   or just creating—whether it's software, hardware prototypes, or something completely unexpected.
                 </p>
               </div>
+            </div>
+
+            <!-- The longer version: essays that tell parts of this story -->
+            <div class="reading-section mb-16">
+              <h3 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-6">
+                // The longer version
+              </h3>
+              <ul class="reading-list">
+                <li><a href="/blog/mechanical-to-swe-internship/" class="reading-link"><span class="reading-kicker">Path</span>From mechanical engineering to software</a></li>
+                <li><a href="/blog/yc-experience/" class="reading-link"><span class="reading-kicker">OctaPulse</span>Getting into Y Combinator</a></li>
+                <li><a href="/blog/founder-to-venture-partner/" class="reading-link"><span class="reading-kicker">Pioneer</span>From founder to venture partner</a></li>
+                <li><a href="/blog/teaching-agentic-ai/" class="reading-link"><span class="reading-kicker">CMU</span>Teaching agentic AI to working engineers</a></li>
+              </ul>
             </div>
 
             <!-- CALL TO ACTION -->
@@ -512,33 +560,35 @@ export const prerender = true;
     transform: translateY(30px);
   }
 
-  .video-wrapper {
-    position: relative;
-    aspect-ratio: 1/1;
-    overflow: hidden;
-    border-radius: 0.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  /* The clips are portrait footage stored as landscape files, so the video is
+     rotated in CSS. The frame is portrait (3:4) and the element is sized to the
+     frame's rotated box (width = frame height, height = frame width) with
+     object-fit: cover, so after rotating it fills the frame exactly with no
+     black bars. */
+  .video-grid {
+    max-width: 44rem;
+    margin: 0 auto;
   }
 
-  .video-wrapper:hover {
-    transform: translateY(-8px);
+  .video-wrapper {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background: #050505;
   }
 
   .video-element {
-    transform-origin: center;
-    transform: rotate(-90deg) scale(1.15);
-    max-width: 100%;
-    max-height: 100%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 133.334%;
+    max-width: none; /* Tailwind preflight caps video at 100% */
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    transform: translate(-50%, -50%) rotate(-90deg);
     filter: grayscale(1);
-    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .video-wrapper:hover .video-element {
-    filter: grayscale(1);
-    transform: rotate(-90deg) scale(1.2);
   }
 
   .video-border {
@@ -551,9 +601,7 @@ export const prerender = true;
   }
 
   .video-wrapper:hover .video-border {
-    border-color: rgba(255, 255, 255, 0.4);
-    transform: scale(1.02);
-    box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.3);
   }
 
   /* CTA SECTION - initial state for GSAP */
@@ -649,6 +697,171 @@ export const prerender = true;
 
     .profile-container {
       max-width: 100%;
+    }
+  }
+
+  /* Story prose: a readable measure for monospace (about 68 characters),
+     comfortable size, paragraphs instead of one block. */
+  .story-section {
+    max-width: 52rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .story-text {
+    max-width: 68ch;
+    font-size: clamp(1rem, 1.25vw, 1.125rem);
+    line-height: 1.8;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .story-text + .story-text {
+    margin-top: 1.1em;
+  }
+
+  /* Company and role links in the story: plain white with a quiet underline,
+     same as the rest of the site. Colour only on hover. */
+  .story-link {
+    color: #ffffff;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.3);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.3s ease;
+  }
+
+  .story-link:hover,
+  .story-link:focus-visible {
+    text-decoration-color: rgba(255, 255, 255, 0.9);
+  }
+
+  /* Intro beside the portrait */
+  .intro-tagline {
+    font-size: clamp(1rem, 1.4vw, 1.2rem);
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.75);
+    max-width: 34rem;
+  }
+
+  .glance {
+    margin-top: 2rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    max-width: 34rem;
+  }
+
+  .glance-row {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .glance dt {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+    padding-top: 0.2rem;
+  }
+
+  .glance dd {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  .glance-link {
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.2);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.3s ease, color 0.3s ease;
+    width: fit-content;
+  }
+
+  .glance-link:hover,
+  .glance-link:focus-visible {
+    color: #ffffff;
+    text-decoration-color: rgba(255, 255, 255, 0.8);
+  }
+
+  .intro-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .intro-action {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.25rem;
+    padding: 0.6rem 1rem;
+    transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease;
+  }
+
+  .intro-action:hover,
+  .intro-action:focus-visible {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.6);
+    background-color: rgba(255, 255, 255, 0.04);
+  }
+
+  @media (max-width: 640px) {
+    .glance-row {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+  }
+
+  /* The longer version */
+  .reading-section {
+    max-width: 52rem;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 0 2rem;
+  }
+
+  .reading-list {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .reading-link {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.95rem;
+    transition: color 0.3s ease, border-color 0.3s ease;
+  }
+
+  .reading-link:hover,
+  .reading-link:focus-visible {
+    color: #ffffff;
+    border-bottom-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .reading-kicker {
+    flex: none;
+    width: 6rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  @media (max-width: 768px) {
+    .reading-section {
+      padding: 0 1rem;
     }
   }
 </style>
