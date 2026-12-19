@@ -1,4 +1,5 @@
 ---
+import { isPublished } from "../../utils/published";
 import CompanyMark from "../../components/CompanyMark.astro";
 import { companyMark } from "../../data/companyMarks";
 import { Image } from "astro:assets";
@@ -77,6 +78,87 @@ const frontmatter = {
   description: pageDescription,
 };
 
+const wordmark = companyMark(experience.data.company)?.wordmark;
+
+// Previous / next role, in the same order as the /experience index: pinned
+// roles first, then current ones, then by start date, newest first.
+const PINNED = ["octapulse", "pioneer fund"];
+const pinRank = (company: string) => {
+  const i = PINNED.indexOf(company.toLowerCase());
+  return i === -1 ? PINNED.length : i;
+};
+const ordered = (await getCollection("experience")).sort((a, b) => {
+  const pinned = pinRank(a.data.company) - pinRank(b.data.company);
+  if (pinned !== 0) return pinned;
+  const aCurrent = !a.data.endDate;
+  const bCurrent = !b.data.endDate;
+  if (aCurrent !== bCurrent) return aCurrent ? -1 : 1;
+  return new Date(b.data.date).getTime() - new Date(a.data.date).getTime();
+});
+const position = ordered.findIndex((e) => e.slug === experience.slug);
+const prevRole = position > 0 ? ordered[position - 1] : undefined;
+const nextRole = position >= 0 && position < ordered.length - 1 ? ordered[position + 1] : undefined;
+
+// Related writing: published posts that mention this employer. Tags and titles
+// count most, then the description, then a mention anywhere in the body.
+// `text` terms are only matched in tags and titles: words like "teaching"
+// show up in passing in many posts' bodies. A body counts only when it names
+// the company more than once, so a passing mention does not tie a dedicated
+// post. `pins` lead the list in the order given, whatever the score.
+type RelatedTerms = { names: string[]; text?: string[]; pins?: string[] };
+const RELATED_TERMS: Record<string, RelatedTerms> = {
+  octapulse: { names: ["octapulse"], pins: ["running-octapulse-yc-w26"] },
+  "pioneer fund": { names: ["pioneer fund"] },
+  "emeritus x carnegie mellon university": {
+    names: ["emeritus"],
+    text: ["teaching", "cmu", "carnegie mellon"],
+  },
+  "quaternion studios": { names: ["quaternion"] },
+  "toyota motors north america": { names: ["toyota"] },
+};
+const terms: RelatedTerms = RELATED_TERMS[experience.data.company.toLowerCase()] ?? {
+  names: [experience.data.company.toLowerCase()],
+};
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const wordRe = (list: string[]) =>
+  list.length ? new RegExp(`\\b(${list.map(escapeRe).join("|")})\\b`, "i") : null;
+const nameRe = wordRe(terms.names);
+const headRe = wordRe([...terms.names, ...(terms.text ?? [])]);
+const hits = (re: RegExp | null, value: string) => (re ? re.test(value) : false);
+const countHits = (re: RegExp | null, value: string) =>
+  re ? (value.match(new RegExp(re.source, "gi")) ?? []).length : 0;
+const pins = terms.pins ?? [];
+const postPinRank = (slug: string) => {
+  const i = pins.indexOf(slug);
+  return i === -1 ? pins.length : i;
+};
+
+const related = (await getCollection("blog"))
+  .filter((post) => isPublished(post))
+  .map((post) => {
+    let score = 0;
+    if (post.data.tags.some((tag) => hits(headRe, tag))) score += 3;
+    if (hits(headRe, post.data.title)) score += 2;
+    if (hits(nameRe, post.data.description)) score += 1;
+    if (countHits(nameRe, post.body ?? "") >= 2) score += 1;
+    return { post, score };
+  })
+  .filter(({ score, post }) => score > 0 || pins.includes(post.slug))
+  .sort(
+    (a, b) =>
+      postPinRank(a.post.slug) - postPinRank(b.post.slug) ||
+      b.score - a.score ||
+      String(b.post.data.date).localeCompare(String(a.post.data.date)),
+  )
+  .slice(0, 4)
+  .map(({ post }) => post);
+
+const shortMonth = (value: string) => {
+  const [year, month] = value.split("-").map((n) => parseInt(n, 10));
+  if (!year || !month) return value;
+  return new Date(year, month - 1).toLocaleDateString("en-US", { year: "numeric", month: "short" });
+};
+
 // Static at build time. Nothing on this page reads request-time state, so it is
 // served straight from the edge instead of invoking a function per request.
 export const prerender = true;
@@ -97,21 +179,23 @@ export const prerender = true;
           <div class="relative z-10">
             <!-- Breadcrumbs -->
             <div class="sm:px-20 px-6 pt-8">
-              <nav class="breadcrumbs mb-8 opacity-0" style="animation: fadeInUp 0.6s ease-out forwards;">
+              <!-- Not daisyUI's .breadcrumbs: that class draws its own chevron
+                   before every item, doubling the "/" separators. -->
+              <nav class="crumbs mb-8 opacity-0" aria-label="Breadcrumb" style="animation: fadeInUp 0.6s ease-out forwards;">
                 <ol class="flex items-center gap-2 text-sm font-mono text-primary/50">
                   <li>
                     <a href="/" class="hover:text-primary/80 transition-colors duration-200">
                       Home
                     </a>
                   </li>
-                  <li class="breadcrumb-separator">/</li>
+                  <li class="crumb-separator" aria-hidden="true">/</li>
                   <li>
                     <a href="/experience" class="hover:text-primary/80 transition-colors duration-200">
                       Experience
                     </a>
                   </li>
-                  <li class="breadcrumb-separator">/</li>
-                  <li class="text-primary/80 font-semibold truncate max-w-[200px] sm:max-w-none" title={experience.data.company}>
+                  <li class="crumb-separator" aria-hidden="true">/</li>
+                  <li class="text-primary/80 font-semibold truncate max-w-[200px] sm:max-w-none" title={experience.data.company} aria-current="page">
                     {experience.data.company}
                   </li>
                 </ol>
@@ -119,9 +203,9 @@ export const prerender = true;
             </div>
 
             <!-- HERO SECTION - Full Width -->
-            <div class="hero-section sm:px-20 px-6 py-16">
+            <div class="hero-section sm:px-20 px-6 pt-4 pb-12">
               <!-- Giant Job Title -->
-              <div class="header-section mb-12">
+              <div class="header-section mb-10">
                 <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={experience.data.title}>
                   <span class="hero-title-letters" aria-hidden="true">
                     {experience.data.title.toUpperCase().split(' ').map((word, wordIndex) => {
@@ -145,74 +229,46 @@ export const prerender = true;
                 <div class="accent-line mt-6"></div>
               </div>
 
-              <!-- Company and Metadata -->
-              <div class="metadata-section max-w-4xl opacity-0" style="animation: fadeInUp 0.8s ease-out 0.6s forwards;">
-                <!-- Company Badge -->
-                <div class="company-section mb-8">
-                  <div class="flex items-center gap-4 flex-wrap">
-                    <span class="company-name inline-flex items-center gap-3 font-mono text-2xl sm:text-3xl font-bold text-white/95">
+              <!-- At a glance: role, employer, dates, place, focus -->
+              <dl class="glance metadata-section opacity-0" style="animation: fadeInUp 0.8s ease-out 0.6s forwards;">
+                <div class="glance-row">
+                  <dt>Role</dt>
+                  <dd>{experience.data.title}</dd>
+                </div>
+                <div class="glance-row">
+                  <dt>Company</dt>
+                  <dd>
+                    <span class="glance-company">
                       <CompanyMark company={experience.data.company} />
-                      <span class:list={[companyMark(experience.data.company)?.wordmark && "sr-only"]}>
-                        {experience.data.company}
-                      </span>
+                      <span class:list={[wordmark && "sr-only"]}>{experience.data.company}</span>
                     </span>
-                    {!experience.data.endDate && (
-                      <span class="current-badge font-mono text-xs px-3 py-1.5 rounded bg-green-500/10 text-green-400 border border-green-500/30">
-                        CURRENT
-                      </span>
-                    )}
-                  </div>
+                  </dd>
                 </div>
-
-                <!-- Date and Location -->
-                <div class="metadata-grid grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-                  <div class="metadata-item">
-                    <div class="flex items-center gap-3 text-primary/60 font-mono text-sm">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                      <div>
-                        <time datetime={experience.data.date}>
-                          {formatYearMonth(experience.data.date)}
-                        </time>
-                        {
-                          experience.data.endDate && (
-                            <>
-                              <span class="mx-2">→</span>
-                              <time datetime={experience.data.endDate}>
-                                {formatYearMonth(experience.data.endDate)}
-                              </time>
-                            </>
-                          )
-                        }
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="metadata-item">
-                    <div class="flex items-center gap-3 text-primary/60 font-mono text-sm">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      <span>{experience.data.location}</span>
-                    </div>
-                  </div>
+                <div class="glance-row">
+                  <dt>Dates</dt>
+                  <dd>
+                    <span>
+                      <time datetime={experience.data.date}>{formatYearMonth(experience.data.date)}</time>
+                      {" to "}
+                      {experience.data.endDate
+                        ? <time datetime={experience.data.endDate}>{formatYearMonth(experience.data.endDate)}</time>
+                        : <span>now</span>}
+                    </span>
+                  </dd>
                 </div>
-
-                <!-- Tags -->
-                <div class="tags-section">
-                  <div class="flex flex-wrap gap-2">
-                    {
-                      experience.data.tags.map((tag: string) => (
-                        <span class="tag font-mono text-xs px-3 py-1.5 rounded bg-primary/5 text-primary/70 border border-primary/20 hover:bg-primary/10 hover:border-primary/30 transition-all duration-200">
-                          {tag}
-                        </span>
-                      ))
-                    }
-                  </div>
+                <div class="glance-row">
+                  <dt>Location</dt>
+                  <dd>{experience.data.location}</dd>
                 </div>
-              </div>
+                <div class="glance-row">
+                  <dt>Focus</dt>
+                  <dd>
+                    <ul class="glance-tags">
+                      {experience.data.tags.map((tag: string) => <li>{tag}</li>)}
+                    </ul>
+                  </dd>
+                </div>
+              </dl>
             </div>
 
             <!-- HOW IT WORKS: animated diagrams from src/data/diagrams.ts. No
@@ -228,9 +284,9 @@ export const prerender = true;
             )}
 
             <!-- CONTENT SECTION - Full Width Story Format -->
-            <div class="content-section sm:px-20 px-6 py-16">
+            <div class="content-section sm:px-20 px-6 pt-12 pb-16">
               <!-- Section Label -->
-              <div class="section-header mb-12 opacity-0" style="animation: fadeInUp 0.8s ease-out 0.8s forwards;">
+              <div class="section-header mb-10 opacity-0" style="animation: fadeInUp 0.8s ease-out 0.8s forwards;">
                 <!-- h2, not h3: these labels sit directly under the page h1,
                      so an h3 here skipped a level and left the body's own h2s
                      nested under nothing. -->
@@ -259,7 +315,7 @@ export const prerender = true;
                     <div class="images-grid grid grid-cols-1 md:grid-cols-2 gap-8">
                       {experience.data.images.map(
                         (image: { src: string; alt: string }) => (
-                          <div class="image-wrapper group relative overflow-hidden rounded-lg">
+                          <div class="image-wrapper">
                             <Image
                               src={image.src}
                               alt={image.alt}
@@ -271,9 +327,8 @@ export const prerender = true;
                               quality={76}
                               loading="lazy"
                               decoding="async"
-                              class="w-full h-auto transform group-hover:scale-105 transition-transform duration-500 filter grayscale-[0.3] group-hover:grayscale-0"
+                              class="w-full h-auto"
                             />
-                            <div class="image-border"></div>
                           </div>
                         )
                       )}
@@ -282,24 +337,63 @@ export const prerender = true;
                 )
               }
 
-              <!-- Navigation Section -->
-              <div class="navigation-section mt-20 pt-12 border-t border-primary/10 opacity-0" style="animation: fadeInUp 0.8s ease-out 1.4s forwards;">
-                <div class="flex flex-col sm:flex-row gap-6 items-center justify-between">
-                  <a href="/experience" class="nav-button group inline-flex items-center gap-2 font-mono text-sm text-primary/60 hover:text-primary/90 transition-all duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:-translate-x-1 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    <span class="group-hover:underline underline-offset-4">Back to All Experiences</span>
-                  </a>
+              <!-- Related writing: posts that mention this employer -->
+              {related.length > 0 && (
+                <section class="reading-section mt-20 opacity-0" style="animation: fadeInUp 0.8s ease-out 1.3s forwards;">
+                  <h2 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-6">
+                    // Related writing
+                  </h2>
+                  <ul class="reading-list">
+                    {related.map((post) => (
+                      <li>
+                        <a href={`/blog/${post.slug}`} class="reading-link" data-haptic="light">
+                          <span class="reading-kicker">{shortMonth(post.data.date)}</span>
+                          <span class="reading-title">{post.data.title}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-                  <a href="/project" class="nav-button-secondary inline-flex items-center gap-2 font-mono text-sm text-primary/60 hover:text-primary/90 transition-all duration-300">
-                    <span class="group-hover:underline underline-offset-4">View Projects</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:translate-x-1 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                    </svg>
-                  </a>
-                </div>
-              </div>
+              <!-- Where next: neighbouring roles, the index, projects -->
+              <nav class="navigation-section reading-section mt-16 opacity-0" aria-label="More experience" style="animation: fadeInUp 0.8s ease-out 1.4s forwards;">
+                <h2 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-6">
+                  // More experience
+                </h2>
+                <ul class="reading-list">
+                  {prevRole && (
+                    <li>
+                      <a href={`/experience/${prevRole.slug}`} class="reading-link" rel="prev" data-haptic="light">
+                        <span class="reading-kicker">Previous</span>
+                        <span class="reading-title">{prevRole.data.title}, {prevRole.data.company}</span>
+                        <span class="reading-meta">{prevRole.data.date.slice(0, 4)}</span>
+                      </a>
+                    </li>
+                  )}
+                  {nextRole && (
+                    <li>
+                      <a href={`/experience/${nextRole.slug}`} class="reading-link" rel="next" data-haptic="light">
+                        <span class="reading-kicker">Next</span>
+                        <span class="reading-title">{nextRole.data.title}, {nextRole.data.company}</span>
+                        <span class="reading-meta">{nextRole.data.date.slice(0, 4)}</span>
+                      </a>
+                    </li>
+                  )}
+                  <li>
+                    <a href="/experience" class="reading-link" data-haptic="light">
+                      <span class="reading-kicker">Index</span>
+                      <span class="reading-title">All experience</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/project" class="reading-link" data-haptic="light">
+                      <span class="reading-kicker">Work</span>
+                      <span class="reading-title">View projects</span>
+                    </a>
+                  </li>
+                </ul>
+              </nav>
             </div>
           </div>
         </div>
@@ -330,7 +424,7 @@ export const prerender = true;
   }
 
   /* Breadcrumbs */
-  .breadcrumb-separator {
+  .crumb-separator {
     @apply text-primary/30;
   }
 
@@ -480,12 +574,61 @@ export const prerender = true;
     transform: none;
   }
 
-  /* Hero section spacing */
+  /* Hero section: sized by its content (title plus the at-a-glance list),
+     no fixed viewport height leaving an empty band under it. */
   .hero-section {
-    min-height: 50vh;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+  }
+
+  /* At a glance: same ruled definition list as the About page intro */
+  .glance {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    max-width: 46rem;
+  }
+
+  .glance-row {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 1rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .glance dt {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+    padding-top: 0.2rem;
+  }
+
+  .glance dd {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .glance-company {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    color: #ffffff;
+  }
+
+  .glance-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .glance-tags li {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.6);
   }
 
   /* CONTENT SECTION STYLING */
@@ -509,118 +652,86 @@ export const prerender = true;
     }
   }
 
-  /* Story Content - Full Width with Better Typography */
+  /* Story content. Measure, headings, links and video framing come from the
+     shared MarkdownContent renderer (centred ~68ch text column, media at the
+     full 56rem width; each <video> carries its own aspect-ratio, 16:9 for the
+     teaching clips), so this page adds no prose overrides of its own. */
   .story-content {
     padding: 0;
     max-width: 100%;
   }
 
-  /* Enhance markdown content to match about page */
-  .story-content :global(h2) {
-    font-family: inherit;
-    font-size: clamp(1.5rem, 3vw, 2rem);
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.95);
-    margin-top: 3rem;
-    margin-bottom: 1.5rem;
-    padding-left: 2rem;
-    border-left: 2px solid rgba(255, 255, 255, 0.2);
-    transition: border-color 0.4s ease;
+  /* Flush left, like the project and research pages: the title, the
+     at-a-glance block and the // section labels all start on the page's left
+     edge, so the text column starts there too instead of being centred. */
+  .story-content :global(.markdown-content),
+  .story-content :global(.markdown-content > *) {
+    margin-left: 0;
   }
 
-  /* Hover changes only the rule colour, never padding, so the heading
-     does not shift or re-wrap while someone is reading it. */
-  .story-content :global(h2:hover) {
-    border-left-color: rgba(255, 255, 255, 0.5);
-  }
-
-  .story-content :global(h3) {
-    font-family: inherit;
-    font-size: clamp(1.125rem, 2.5vw, 1.5rem);
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
-    margin-top: 2.5rem;
-    margin-bottom: 1rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    opacity: 0.8;
-  }
-
-  .story-content :global(p) {
-    font-size: clamp(1rem, 2vw, 1.125rem);
-    line-height: 1.8;
-    color: rgba(255, 255, 255, 0.75);
-    margin-bottom: 1.5rem;
-  }
-
-  .story-content :global(strong) {
-    color: rgba(255, 255, 255, 0.95);
-    font-weight: 600;
-  }
-
-  .story-content :global(ul) {
-    padding-left: 2rem;
-    margin: 1.5rem 0;
-  }
-
-  .story-content :global(li) {
-    margin-bottom: 0.75rem;
-    color: rgba(255, 255, 255, 0.75);
-    font-size: clamp(0.9375rem, 2vw, 1.0625rem);
-    line-height: 1.7;
-  }
-
-  .story-content :global(li::marker) {
-    color: rgba(100, 200, 255, 0.6);
-  }
-
-  /* Image Gallery Styling */
+  /* Gallery: each image at its own aspect ratio, framed by a thin rule */
   .images-section {
     padding-top: 2rem;
   }
 
   .image-wrapper {
-    position: relative;
-    aspect-ratio: 16/9;
     overflow: hidden;
-    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
+    transition: border-color 0.3s ease;
   }
 
   .image-wrapper:hover {
-    transform: translateY(-8px);
+    border-color: rgba(255, 255, 255, 0.35);
   }
 
-  .image-wrapper img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  /* Related writing and neighbouring roles: ruled rows, as on the About page,
+     on the same flush-left column as the prose above. */
+  .reading-section {
+    max-width: 43.5rem;
   }
 
-  .image-border {
-    position: absolute;
-    inset: 0;
-    border: 2px solid rgba(255, 255, 255, 0.1);
-    border-radius: 0.5rem;
-    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-    pointer-events: none;
+  .reading-list {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  .image-wrapper:hover .image-border {
-    border-color: rgba(255, 255, 255, 0.4);
-    transform: scale(1.02);
-    box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+  .reading-link {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    transition: color 0.3s ease, border-color 0.3s ease;
   }
 
-  /* Navigation Buttons */
-  .nav-button,
-  .nav-button-secondary {
-    text-decoration: none;
-    transition: all 0.3s ease;
+  .reading-link:hover,
+  .reading-link:focus-visible {
+    color: #ffffff;
+    border-bottom-color: rgba(255, 255, 255, 0.35);
   }
 
-  .nav-button:hover,
-  .nav-button-secondary:hover {
-    text-decoration-color: rgba(255, 255, 255, 0.6);
+  .reading-kicker {
+    flex: none;
+    width: 6rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  .reading-title {
+    min-width: 0;
+  }
+
+  .reading-meta {
+    flex: none;
+    margin-left: auto;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: rgba(255, 255, 255, 0.4);
   }
 
   /* Mobile responsive adjustments */
@@ -634,16 +745,6 @@ export const prerender = true;
     .hero-title {
       font-size: clamp(2rem, 12vw, 8rem);
     }
-
-    .hero-section {
-      min-height: 40vh;
-      padding-top: 3rem;
-      padding-bottom: 3rem;
-    }
-
-    .company-name {
-      font-size: 1.5rem !important;
-    }
   }
 
   @media (max-width: 640px) {
@@ -655,53 +756,18 @@ export const prerender = true;
       font-size: clamp(1.5rem, 9vw, 4rem);
     }
 
-    .hero-section {
-      min-height: 35vh;
-      padding-top: 2rem;
-      padding-bottom: 2rem;
-    }
-
-    .company-name {
-      font-size: 1.25rem !important;
-    }
-
-    .metadata-grid {
+    .glance-row {
       grid-template-columns: 1fr;
+      gap: 0.5rem;
     }
 
-    .tags-section .tag {
-      font-size: 0.65rem;
-      padding: 0.25rem 0.5rem;
+    .reading-link {
+      gap: 0.75rem;
     }
 
-    /* Mobile story content adjustments */
-    .story-content :global(h2) {
-      font-size: 1.25rem;
-      padding-left: 1rem;
-      margin-top: 2rem;
-    }
-
-    .story-content :global(h3) {
-      font-size: 1rem;
-      margin-top: 2rem;
-    }
-
-    .story-content :global(p) {
-      font-size: 0.9375rem;
-      line-height: 1.7;
-    }
-
-    .story-content :global(ul) {
-      padding-left: 1.5rem;
-    }
-
-    .story-content :global(li) {
-      font-size: 0.875rem;
-    }
-
-    .navigation-section {
-      flex-direction: column;
-      gap: 1rem;
+    .reading-kicker {
+      width: 4.75rem;
+      letter-spacing: 0.15em;
     }
 
     .images-grid {

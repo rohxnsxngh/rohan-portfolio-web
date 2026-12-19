@@ -9,12 +9,31 @@
 //
 // Matching on the rendered string is safe because a literal "<" in prose or in
 // a fenced code block is escaped to "&#x3C;" long before this runs, so only
-// real heading tags can match.
+// real heading and image tags can match.
 const body = await Astro.slots.render("default");
 const headingsBelowTheTitle = body.replace(/<(\/?)h1(?=[\s/>])/gi, "<$1h2");
+
+// Frame every sized image to its own aspect ratio without ever letting it run
+// taller than the viewport. A portrait phone photo at full column width was
+// 1,200px tall, and capping it with max-height plus object-fit letterboxed it
+// inside its border. Capping the *width* at 85vh times the image's own ratio
+// keeps the whole frame on screen with no bars. The ratio comes from the
+// width/height the image-size plugin writes, so this is decided at build time
+// and causes no layout shift. Images that already carry a style are left alone.
+const IMG_TAG = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+const framed = headingsBelowTheTitle.replace(IMG_TAG, (tag) => {
+  if (/\sstyle\s*=/i.test(tag)) return tag;
+  const width = Number(/\swidth="(\d+)"/i.exec(tag)?.[1]);
+  const height = Number(/\sheight="(\d+)"/i.exec(tag)?.[1]);
+  if (!width || !height) return tag;
+  return tag.replace(
+    /^<img\b/i,
+    `<img style="max-width: min(100%, calc(85vh * ${width} / ${height}))"`,
+  );
+});
 ---
 
-<div class="markdown-content" set:html={headingsBelowTheTitle} />
+<div class="markdown-content" set:html={framed} />
 
 <script>
   import { onPageReady } from '../scripts/pageReady';
@@ -31,262 +50,335 @@ const headingsBelowTheTitle = body.replace(/<(\/?)h1(?=[\s/>])/gi, "<$1h2");
 </script>
 
 <style is:global>
-  /* Base content container */
+  /* Shared prose renderer for blog, project, research and experience pages.
+     The container stays 56rem (896px) because that is the width the image
+     size plugin declares in `sizes` (src/plugins/rehypeMarkdownImageSizes.mjs).
+     Text inside it sits on a narrower centred measure of about 68 characters
+     of IBM Plex Mono; images, video, tables and code are allowed the full
+     width so they are not squeezed down to the reading column. */
   .markdown-content {
-    @apply max-w-4xl mx-auto;
-    color: rgba(255, 255, 255, 0.85);
+    --measure: 43.5rem;
+    max-width: 56rem;
+    margin-left: auto;
+    margin-right: auto;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
     line-height: 1.75;
   }
 
-  /* Headers with tech aesthetic */
-  .markdown-content h1 {
-    @apply font-mono font-bold mt-12 mb-6 leading-tight;
-    font-size: clamp(1.875rem, 4vw, 2.5rem);
+  .markdown-content > * {
+    max-width: var(--measure);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .markdown-content > :is(figure, video, iframe, table, pre, picture),
+  .markdown-content > p:has(> img, > video, > iframe, > picture) {
+    max-width: none;
+  }
+
+  /* Headings: one h2 and one h3 style. A thin rule above each h2 marks the
+     section break; nothing on hover, so the heading never shifts. */
+  .markdown-content :is(h2, h3, h4, h5, h6) {
+    font-family: inherit;
     color: rgba(255, 255, 255, 0.95);
-    letter-spacing: -0.02em;
-    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
-    padding-bottom: 0.75rem;
+    scroll-margin-top: 6rem;
   }
 
   .markdown-content h2 {
-    @apply font-mono font-bold mt-10 mb-5 leading-tight;
-    font-size: clamp(1.5rem, 3.5vw, 2rem);
-    color: rgba(255, 255, 255, 0.95);
+    font-size: clamp(1.375rem, 1.1rem + 1vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.3;
     letter-spacing: -0.01em;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    padding-bottom: 0.5rem;
+    margin-top: 3.5rem;
+    margin-bottom: 1.25rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .markdown-content > h2:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
 
   .markdown-content h3 {
-    @apply font-mono font-semibold mt-8 mb-4;
-    font-size: clamp(1.25rem, 3vw, 1.5rem);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.3125rem);
+    font-weight: 600;
+    line-height: 1.4;
     color: rgba(255, 255, 255, 0.9);
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
   }
 
-  .markdown-content h4 {
-    @apply font-mono font-semibold mt-6 mb-3;
-    font-size: clamp(1.125rem, 2.5vw, 1.25rem);
-    color: rgba(255, 255, 255, 0.85);
-  }
-
-  .markdown-content h5 {
-    @apply font-mono font-semibold mt-5 mb-2 text-lg;
-    color: rgba(255, 255, 255, 0.8);
+  .markdown-content :is(h4, h5, h6) {
+    font-size: 1em;
+    font-weight: 600;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.88);
+    margin-top: 2rem;
+    margin-bottom: 0.5rem;
   }
 
   .markdown-content h6 {
-    @apply font-mono font-semibold mt-4 mb-2 text-base uppercase tracking-wider;
-    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.5);
   }
 
   /* Paragraphs */
   .markdown-content p {
-    @apply my-5;
-    color: rgba(255, 255, 255, 0.75);
-    line-height: 1.8;
-    font-size: clamp(0.9375rem, 2vw, 1.0625rem);
+    margin-top: 1.25rem;
+    margin-bottom: 1.25rem;
+    color: rgba(255, 255, 255, 0.78);
   }
 
-  .markdown-content p strong {
-    @apply font-semibold;
-    color: rgba(255, 255, 255, 0.9);
+  .markdown-content strong {
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.95);
   }
 
-  .markdown-content p em {
-    @apply italic;
-    color: rgba(255, 255, 255, 0.8);
+  .markdown-content em {
+    font-style: italic;
+    color: rgba(255, 255, 255, 0.85);
   }
 
-  /* Links */
+  /* Links: near-white with a quiet underline that brightens on hover. */
   .markdown-content a {
-    @apply font-medium underline underline-offset-2 transition-all duration-200;
-    color: rgba(100, 200, 255, 0.8);
-    text-decoration-color: rgba(100, 200, 255, 0.4);
+    color: rgba(255, 255, 255, 0.92);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: rgba(255, 255, 255, 0.3);
+    text-underline-offset: 4px;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
   }
 
-  .markdown-content a:hover {
-    color: rgba(100, 200, 255, 1);
-    text-decoration-color: rgba(100, 200, 255, 0.8);
+  .markdown-content a:hover,
+  .markdown-content a:focus-visible {
+    color: #ffffff;
+    text-decoration-color: rgba(255, 255, 255, 0.9);
   }
 
-  /* Lists */
+  /* Lists. Indented with padding, not margin, so the list still centres on
+     the measure like every other block. */
+  .markdown-content ul,
+  .markdown-content ol {
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+    padding-left: 1.5rem;
+  }
+
   .markdown-content ul {
-    @apply my-6 ml-6 space-y-2;
-    list-style-type: none;
+    list-style: none;
+  }
+
+  .markdown-content ol {
+    list-style: decimal outside;
+  }
+
+  .markdown-content li {
+    color: rgba(255, 255, 255, 0.78);
+    margin-top: 0.5rem;
   }
 
   .markdown-content ul > li {
-    @apply relative pl-6;
-    color: rgba(255, 255, 255, 0.75);
+    position: relative;
   }
 
   .markdown-content ul > li::before {
     content: "▹";
-    @apply absolute left-0 font-mono;
-    color: rgba(100, 200, 255, 0.6);
-  }
-
-  .markdown-content ol {
-    @apply my-6 ml-6 space-y-2;
-    list-style-type: decimal;
-    list-style-position: outside;
+    position: absolute;
+    left: -1.25rem;
+    color: rgba(255, 255, 255, 0.4);
   }
 
   .markdown-content ol > li {
-    @apply pl-2;
-    color: rgba(255, 255, 255, 0.75);
+    padding-left: 0.25rem;
   }
 
   .markdown-content ol > li::marker {
-    @apply font-mono font-semibold;
-    color: rgba(100, 200, 255, 0.6);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  .markdown-content li > p {
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
   }
 
   .markdown-content li > ul,
   .markdown-content li > ol {
-    @apply my-3 ml-6;
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
   }
 
-  /* Blockquotes */
+  /* Blockquotes: a left rule, no tint. */
   .markdown-content blockquote {
-    @apply my-6 pl-6 py-3 border-l-4 rounded-r italic relative;
-    border-color: rgba(100, 200, 255, 0.4);
-    background: rgba(100, 200, 255, 0.05);
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    padding: 0.25rem 0 0.25rem 1.25rem;
+    border-left: 2px solid rgba(255, 255, 255, 0.25);
   }
 
   .markdown-content blockquote p {
-    @apply my-2;
-    color: rgba(255, 255, 255, 0.8);
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+    color: rgba(255, 255, 255, 0.85);
   }
 
-  /* Code */
-  .markdown-content code:not([class*="language-"]) {
-    @apply px-2 py-0.5 rounded font-mono;
+  /* Inline code */
+  .markdown-content code:not(pre code) {
     font-size: 0.9em;
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(150, 255, 150, 0.9);
+    padding: 0.1em 0.35em;
+    border-radius: 0.25rem;
+    background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.92);
+    overflow-wrap: anywhere;
   }
 
+  /* Code blocks. Shiki writes its theme background inline on the <pre>, hence
+     the !important: the block sits on the page's own black instead. */
   .markdown-content pre {
-    @apply my-6 p-5 rounded-lg overflow-x-auto;
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
+    background-color: rgba(255, 255, 255, 0.03) !important;
+    overflow-x: auto;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    tab-size: 2;
   }
 
   .markdown-content pre code {
-    @apply bg-transparent p-0 border-0 font-mono;
-    font-size: 0.875rem;
-    color: rgba(255, 255, 255, 0.85);
-    line-height: 1.7;
+    font-size: inherit;
+    background: transparent;
+    padding: 0;
+    border: 0;
   }
 
-  /* Horizontal Rule */
+  /* Horizontal rule */
   .markdown-content hr {
-    @apply my-12 border-t;
-    border-color: rgba(255, 255, 255, 0.1);
+    margin-top: 3rem;
+    margin-bottom: 3rem;
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  /* Tables */
+  /* Tables: hairline rows, tracked-caps header. */
   .markdown-content table {
-    @apply w-full my-8 border-collapse;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 0.5rem;
-    overflow: hidden;
-  }
-
-  .markdown-content thead {
-    background: rgba(255, 255, 255, 0.05);
+    width: 100%;
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 
   .markdown-content th {
-    @apply py-3 px-4 text-left font-mono font-semibold border-b-2;
-    color: rgba(255, 255, 255, 0.9);
-    border-color: rgba(255, 255, 255, 0.2);
-    font-size: 0.875rem;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
   }
 
   .markdown-content td {
-    @apply py-3 px-4 border-b;
-    color: rgba(255, 255, 255, 0.75);
-    border-color: rgba(255, 255, 255, 0.08);
+    padding: 0.75rem 1rem;
+    vertical-align: top;
+    color: rgba(255, 255, 255, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  .markdown-content tr:hover {
-    background: rgba(255, 255, 255, 0.03);
-    transition: background 0.2s ease;
+  .markdown-content tbody tr {
+    transition: background-color 0.2s ease;
   }
 
-  /* Images */
+  .markdown-content tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  /* Media. Images keep the width/height the size plugin wrote, so they hold
+     their aspect before and after load; the inline max-width added above keeps
+     a portrait photo inside the viewport. Never cropped, never letterboxed. */
   .markdown-content img {
-    @apply my-8 rounded-lg max-w-full mx-auto;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 2.25rem auto;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #050505;
+  }
+
+  .markdown-content video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
+    background: #050505;
+  }
+
+  /* Embeds carry a fixed height attribute; size them to 16:9 instead. */
+  .markdown-content iframe {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
   }
 
   .markdown-content figure {
-    @apply my-8;
+    margin-top: 2.25rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .markdown-content figure img {
+    margin-top: 0;
+    margin-bottom: 0;
   }
 
   .markdown-content figcaption {
-    @apply text-center text-sm font-mono mt-3 italic;
+    margin-top: 0.75rem;
+    text-align: center;
+    font-size: 0.8rem;
+    line-height: 1.6;
     color: rgba(255, 255, 255, 0.5);
   }
 
-  /* Mobile responsive */
   @media (max-width: 640px) {
-    .markdown-content {
-      font-size: 0.9375rem;
-    }
-
-    .markdown-content h1 {
-      @apply mt-8 mb-4;
-      font-size: clamp(1.5rem, 6vw, 2rem);
-    }
-
     .markdown-content h2 {
-      @apply mt-7 mb-3;
-      font-size: clamp(1.25rem, 5vw, 1.75rem);
-    }
-
-    .markdown-content h3 {
-      @apply mt-6 mb-3;
-      font-size: clamp(1.125rem, 4.5vw, 1.5rem);
+      margin-top: 2.75rem;
+      padding-top: 1.5rem;
     }
 
     .markdown-content pre {
-      @apply p-3 my-4;
+      padding: 1rem;
       font-size: 0.8125rem;
     }
 
-    .markdown-content ul,
-    .markdown-content ol {
-      @apply ml-4;
-    }
-
     .markdown-content table {
-      @apply block overflow-x-auto;
-      font-size: 0.875rem;
+      display: block;
+      overflow-x: auto;
+      font-size: 0.85rem;
     }
 
     .markdown-content th,
     .markdown-content td {
-      @apply py-2 px-3;
+      padding: 0.5rem 0.75rem;
     }
 
     .markdown-content img {
-      @apply my-6;
-    }
-  }
-
-  /* Tablet adjustments */
-  @media (min-width: 641px) and (max-width: 1024px) {
-    .markdown-content {
-      font-size: 1rem;
-    }
-
-    .markdown-content pre {
-      font-size: 0.875rem;
+      margin-top: 1.75rem;
+      margin-bottom: 1.75rem;
     }
   }
 </style>

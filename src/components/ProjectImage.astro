@@ -14,7 +14,7 @@ const {
   image, 
   title, 
   tags = [], 
-  bgColor = "#1a1a2e" 
+  bgColor = "#0a0a0a" 
 } = Astro.props;
 
 // Determine if we need to render a dynamic placeholder
@@ -54,7 +54,9 @@ const getImagePath = (path: string | undefined) => {
 
 const imagePath = getImagePath(image);
 
-// The card slot is h-48 (192px) at the full column width. The widest column is
+// The card slot is a 16:9 frame at the full column width, the aspect most of
+// the card images were cut to, so they show whole instead of cropped to a
+// 192px strip. The widest column is
 // about 507 CSS px (1728px viewport, 3 columns) and a 3x phone draws a 342px
 // column at 1026 device px, so 1080 covers both and 1200 the 2x 1920 desktop.
 // Every value must be on Vercel's allowed list; see VERCEL_WIDTHS.
@@ -62,16 +64,15 @@ const size = hasRealImage ? getImageSize(imagePath) : undefined;
 const widths = size ? allowedWidths(size.naturalWidth, [640, 828, 1080, 1200]) : [];
 const declaredWidth = widths[widths.length - 1] ?? 1200;
 
-// Very wide sources (the spectrogram is 3.44:1) are height-limited in a
-// 192px box under object-cover: it would crop most of the figure and need
-// about 2000 device px to stay sharp. Letterbox them on black instead, which
-// keeps the whole figure and keeps the slot width-limited, so `sizes` holds.
+// Very wide sources (over 2.5:1) would lose most of the figure under
+// object-cover in a 16:9 frame, so they are contained instead. The card and
+// the frame are both black, so the spare space reads as card, not as bars.
 const isVeryWide = !!size && size.naturalWidth / size.naturalHeight > 2.5;
-const fitClass = isVeryWide ? "object-contain bg-black" : "object-cover";
+const fitClass = isVeryWide ? "object-contain" : "object-cover";
 ---
 
 {hasRealImage ? (
-  <div class="w-full h-48 overflow-hidden rounded-lg image-container" id={uniqueId}>
+  <div class="card-media image-container" id={uniqueId}>
     {/* Served through Astro's image pipeline rather than as a raw <img>.
         These source files are 3-4MB camera originals in public/, and the card
         renders them into a 192px-tall box; a plain <img src> shipped the full
@@ -89,14 +90,14 @@ const fitClass = isVeryWide ? "object-contain bg-black" : "object-cover";
       src={imagePath}
       alt={title}
       width={declaredWidth}
-      height={Math.round(declaredWidth / 2)}
+      height={Math.round((declaredWidth * 9) / 16)}
       widths={widths}
       sizes="(max-width: 639px) calc(100vw - 48px), (max-width: 767px) calc(100vw - 160px), (max-width: 1023px) calc((100vw - 184px) / 2), calc((100vw - 208px) / 3)"
       format="webp"
       quality={80}
       loading="lazy"
       decoding="async"
-      class={`w-full h-full ${fitClass} object-center transition-transform duration-300 group-hover:scale-105 real-image`}
+      class={`w-full h-full ${fitClass} object-center real-image`}
       onerror={`
         // The path-guessing retry this used to carry was dead code: every image
         // referenced by the project collection resolves. Keep only the graceful
@@ -117,7 +118,7 @@ const fitClass = isVeryWide ? "object-contain bg-black" : "object-cover";
   </div>
 ) : (
   <div 
-    class="w-full h-48 rounded-lg flex flex-col items-center justify-center text-center p-4"
+    class="card-media flex flex-col items-center justify-center text-center p-4"
     style={`background-color: ${bgColor}; color: #e0e0e0;`}
   >
     <div class="text-3xl font-bold mb-2">{initials}</div>
@@ -127,15 +128,13 @@ const fitClass = isVeryWide ? "object-contain bg-black" : "object-cover";
 )}
 
 <style>
-  .image-container img {
-    transition: transform 0.4s ease-out;
-  }
-  
-  .project-card:hover .image-container img {
-    transform: scale(1.05);
-  }
-  
-  .fallback {
-    background: linear-gradient(135deg, #1a1a2a 0%, #2a2a3a 100%);
+  /* 16:9 frame, black like the card, with a hairline under it where the
+     card body starts. No hover zoom: the card border carries the hover. */
+  .card-media {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background-color: #000000;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
 </style>

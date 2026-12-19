@@ -155,9 +155,10 @@ export const prerender = true;
                          the file it always did. The query also requires hover because
                          Safari evaluates <source media> once and never again on rotation:
                          every current iPhone is over 767px wide in landscape and would be
-                         locked onto the 1080p file for the life of the page. iPads land on
-                         the mobile encode as a result, which is fine for a grayscale
-                         decorative loop. The script below restores desktop buffering. -->
+                         locked onto the desktop file for the life of the page. Both files
+                         are 1280x720; the desktop one is about twice the bitrate (~1 Mbps
+                         against ~0.5 Mbps). iPads land on the lighter mobile encode as a
+                         result, which is fine for a grayscale decorative loop. The script below restores desktop buffering. -->
                     <video
                       poster="/videos/tennis_01_thumb.jpg"
                       class="video-element"
@@ -1074,7 +1075,7 @@ export const prerender = true;
     if (heavy3DSkipReason() === 'data') return;
 
     // Same expression as the desktop <source media> above, so the device
-    // that buffers up front is the one that got the 1080p file. An iPad is
+    // that buffers up front is the one that got the higher-bitrate file. An iPad is
     // over 767px but has no hover, and is treated like a phone here.
     const isDesktop = window.matchMedia('(min-width: 768px) and (hover: hover)').matches;
     if (isDesktop) {

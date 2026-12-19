@@ -7,6 +7,27 @@ import ArtParticleViewer from "../components/ArtParticleViewer.astro";
 // Static at build time. Nothing on this page reads request-time state, so it is
 // served straight from the edge instead of invoking a function per request.
 export const prerender = true;
+
+const experiments = [
+  {
+    href: "/forge/experiment-1",
+    preview: "cube",
+    title: "Basic Geometry",
+    description: "Simple cube rotation and lighting",
+  },
+  {
+    href: "/forge/experiment-2",
+    preview: "orb",
+    title: "Quaternion Fractal",
+    description: "Raymarched sphere-fold with live lighting & color",
+  },
+  {
+    href: "/forge/experiment-3",
+    preview: "tile",
+    title: "Advanced Shaders",
+    description: "Custom GLSL material with a moving gradient, fresnel rim and pulse",
+  },
+];
 ---
 
 <Layout title="The Forge" description="Interactive ThreeJS experiments and visualizations">
@@ -14,7 +35,7 @@ export const prerender = true;
     <div class="flex-grow">
       <Navbar>
         <!-- HERO SECTION WITH PARTICLE EFFECT -->
-        <div class="hero-section relative min-h-screen bg-secondary flex items-center justify-center overflow-hidden" id="hero-section">
+        <div class="hero-section relative min-h-[78vh] bg-secondary flex items-center justify-center overflow-hidden" id="hero-section">
           <!-- Particle background with large distortion effect -->
           <ArtParticleViewer mouseRadius={6.0} />
 
@@ -49,118 +70,48 @@ export const prerender = true;
           <!-- Tech grid overlay -->
           <div class="absolute inset-0 tech-grid opacity-10 z-0 pointer-events-none"></div>
 
-          <div class="relative z-10 sm:px-20 px-6 py-12">
-            <!-- Section header -->
-            <div class="header-section mb-12">
-              <h2 class="section-title font-mono font-bold text-2xl sm:text-3xl text-primary/90 mb-4">
-                Experiments
-              </h2>
-              <div class="accent-line"></div>
+          <div class="relative z-10 sm:px-20 px-6 pt-4 pb-16">
+            <div class="forge-content">
+              <h2 class="section-eyebrow">// Experiments</h2>
+
+              <!-- Experiment cards: a framed preview, an index, a title -->
+              <ul class="experiment-grid">
+                {experiments.map((exp, i) => (
+                  <li>
+                    <a href={exp.href} class="group experiment-card" data-haptic="light">
+                      <div class="experiment-preview" aria-hidden="true">
+                        {exp.preview === "cube" && (
+                          <div class="cube-container">
+                            <div class="cube"></div>
+                          </div>
+                        )}
+                        {exp.preview === "orb" && <div class="fractal-orb"></div>}
+                        {exp.preview === "tile" && <div class="shader-tile"></div>}
+                      </div>
+                      <div class="experiment-info">
+                        <p class="experiment-index">{String(i + 1).padStart(2, "0")}</p>
+                        <h3 class="experiment-title">
+                          {exp.title}
+                          <span class="experiment-arrow" aria-hidden="true">&rarr;</span>
+                        </h3>
+                        <p class="experiment-description">{exp.description}</p>
+                      </div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+
+              <!-- Where to go next -->
+              <div class="next-section">
+                <p class="section-eyebrow">// Elsewhere</p>
+                <ul class="reading-list">
+                  <li><a href="/art/" class="reading-link" data-haptic="selection"><span class="reading-kicker">Art</span>Illustrations and visual experiments<span class="reading-arrow" aria-hidden="true">&rarr;</span></a></li>
+                  <li><a href="/project/" class="reading-link" data-haptic="selection"><span class="reading-kicker">Work</span>Selected projects<span class="reading-arrow" aria-hidden="true">&rarr;</span></a></li>
+                  <li><a href="/blog/" class="reading-link" data-haptic="selection"><span class="reading-kicker">Writing</span>Essays on what I am building<span class="reading-arrow" aria-hidden="true">&rarr;</span></a></li>
+                  <li><a href="/contact/" class="reading-link" data-haptic="selection"><span class="reading-kicker">Contact</span>Get in touch<span class="reading-arrow" aria-hidden="true">&rarr;</span></a></li>
+                </ul>
+              </div>
             </div>
-
-          <!-- Experiment Windows -->
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            <!-- Experiment 1 -->
-            <a href="/forge/experiment-1" class="group experiment-card" data-haptic="light">
-              <!-- Corner accent marks -->
-              <div class="card-corner-accent card-corner-tl"></div>
-              <div class="card-corner-accent card-corner-tr"></div>
-              <div class="card-corner-accent card-corner-bl"></div>
-              <div class="card-corner-accent card-corner-br"></div>
-
-              <!-- Animated gradient border -->
-              <div class="card-gradient-border"></div>
-
-              <!-- Grid overlay -->
-              <div class="card-grid-overlay"></div>
-
-              <!-- Glow overlay that follows mouse -->
-              <div class="glow-overlay"></div>
-
-              <div class="experiment-window">
-                <div class="experiment-preview">
-                  <div class="cube-container">
-                    <div class="cube"></div>
-                  </div>
-                </div>
-                <div class="experiment-info">
-                  <h3 class="text-xl font-mono text-primary mb-2">Basic Geometry</h3>
-                  <p class="text-primary/70 font-mono text-sm">Simple cube rotation and lighting</p>
-                </div>
-                <div class="experiment-overlay">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                </div>
-              </div>
-            </a>
-
-            <!-- Experiment 2 -->
-            <a href="/forge/experiment-2" class="group experiment-card" data-haptic="light">
-              <!-- Corner accent marks -->
-              <div class="card-corner-accent card-corner-tl"></div>
-              <div class="card-corner-accent card-corner-tr"></div>
-              <div class="card-corner-accent card-corner-bl"></div>
-              <div class="card-corner-accent card-corner-br"></div>
-
-              <!-- Animated gradient border -->
-              <div class="card-gradient-border"></div>
-
-              <!-- Grid overlay -->
-              <div class="card-grid-overlay"></div>
-
-              <!-- Glow overlay that follows mouse -->
-              <div class="glow-overlay"></div>
-
-              <div class="experiment-window">
-                <div class="experiment-preview">
-                  <div class="fractal-orb"></div>
-                </div>
-                <div class="experiment-info">
-                  <h3 class="text-xl font-mono text-primary mb-2">Quaternion Fractal</h3>
-                  <p class="text-primary/70 font-mono text-sm">Raymarched sphere-fold with live lighting &amp; color</p>
-                </div>
-                <div class="experiment-overlay">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                </div>
-              </div>
-            </a>
-
-            <!-- Experiment 3 -->
-            <a href="/forge/experiment-3" class="group experiment-card" data-haptic="light">
-              <!-- Corner accent marks -->
-              <div class="card-corner-accent card-corner-tl"></div>
-              <div class="card-corner-accent card-corner-tr"></div>
-              <div class="card-corner-accent card-corner-bl"></div>
-              <div class="card-corner-accent card-corner-br"></div>
-
-              <!-- Animated gradient border -->
-              <div class="card-gradient-border"></div>
-
-              <!-- Grid overlay -->
-              <div class="card-grid-overlay"></div>
-
-              <!-- Glow overlay that follows mouse -->
-              <div class="glow-overlay"></div>
-
-              <div class="experiment-window">
-                <div class="experiment-preview">
-                  <div class="shader-tile"></div>
-                </div>
-                <div class="experiment-info">
-                  <h3 class="text-xl font-mono text-primary mb-2">Advanced Shaders</h3>
-                  <p class="text-primary/70 font-mono text-sm">Custom GLSL material with a moving gradient, fresnel rim and pulse</p>
-                </div>
-                <div class="experiment-overlay">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
-                </div>
-              </div>
-            </a>
-          </div>
           </div>
         </div>
       </Navbar>
@@ -237,233 +188,128 @@ export const prerender = true;
       0 4px 20px rgba(0, 0, 0, 0.85);
   }
 
-  /* Section title */
-  .section-title {
-    opacity: 0;
-    transform: translateY(30px);
+  .forge-content {
+    max-width: 72rem;
   }
 
-  /* Accent line */
-  .accent-line {
-    height: 3px;
-    width: 0;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.8), transparent);
+  .section-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 1.5rem;
   }
 
-  /* Existing styles below */
-  .slide-up {
-    opacity: 0;
-    transform: translateY(30px);
+  /* Experiment cards. Monochrome: a 1px frame that brightens on hover, a
+     faint tint, an arrow nudge. Nothing moves the card itself, which GSAP's
+     scroll reveal owns. */
+  .experiment-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
   }
 
-  /* Experiment Window Styles */
+  @media (min-width: 768px) {
+    .experiment-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .experiment-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   .experiment-card {
-    @apply relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.25rem;
     overflow: hidden;
+    background-color: rgba(255, 255, 255, 0.01);
+    transition: border-color 0.3s ease, background-color 0.3s ease;
   }
 
-  .experiment-window {
-    @apply relative bg-secondary border border-primary/20 rounded-lg overflow-hidden transition-all duration-300 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10;
-    height: 300px;
-    z-index: 10;
-  }
-
-  .experiment-card:hover {
-    transform: translateY(-4px);
-  }
-
-  /* Corner accent marks */
-  .card-corner-accent {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border: 2px solid rgba(255, 255, 255, 0.4);
-    z-index: 15;
-    pointer-events: none;
-    transition: all 0.3s ease;
-    opacity: 1;
-  }
-
-  .card-corner-tl {
-    top: -1px;
-    left: -1px;
-    border-right: none;
-    border-bottom: none;
-    border-radius: 12px 0 0 0;
-  }
-
-  .card-corner-tr {
-    top: -1px;
-    right: -1px;
-    border-left: none;
-    border-bottom: none;
-    border-radius: 0 12px 0 0;
-  }
-
-  .card-corner-bl {
-    bottom: -1px;
-    left: -1px;
-    border-right: none;
-    border-top: none;
-    border-radius: 0 0 0 12px;
-  }
-
-  .card-corner-br {
-    bottom: -1px;
-    right: -1px;
-    border-left: none;
-    border-top: none;
-    border-radius: 0 0 12px 0;
-  }
-
-  .experiment-card:hover .card-corner-accent {
-    width: 30px;
-    height: 30px;
-    border-color: rgba(255, 255, 255, 0.8);
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
-  }
-
-  /* Gradient border. Static here; the sweep lives under (hover: hover) below. */
-  .card-gradient-border {
-    position: absolute;
-    inset: -2px;
-    border-radius: 0.75rem;
-    padding: 2px;
-    background: linear-gradient(
-      45deg,
-      transparent,
-      rgba(0, 255, 255, 0.3),
-      transparent,
-      rgba(255, 0, 255, 0.3),
-      transparent
-    );
-    background-size: 200% 200%;
-    background-position: 0% 50%;
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0.6;
-    pointer-events: none;
-    z-index: 5;
-  }
-
-  /* The border sweep exists for a pointer that can hover. A phone never
-     holds that state (a tap on the card navigates), so on touch the border
-     rests on its first keyframe and the compositor gets to idle instead of
-     running an infinite background-position animation per card. */
-  @media (hover: hover) {
-    .card-gradient-border {
-      animation: borderGlow 4s linear infinite;
-    }
-
-    @keyframes borderGlow {
-      0%, 100% {
-        background-position: 0% 50%;
-      }
-      50% {
-        background-position: 100% 50%;
-      }
-    }
-
-    .experiment-card:hover .card-gradient-border {
-      opacity: 1;
-      animation-duration: 2s;
-    }
-  }
-
-  /* Grid overlay */
-  .card-grid-overlay {
-    position: absolute;
-    inset: 0;
-    border-radius: 0.75rem;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 20px 20px;
-    pointer-events: none;
-    z-index: 11;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-  }
-
-  .experiment-card:hover .card-grid-overlay {
-    opacity: 1;
-  }
-
-  /* Mouse-following glow effect */
-  .glow-overlay {
-    position: absolute;
-    inset: 0;
-    border-radius: 0.75rem;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    z-index: 5;
-    background: radial-gradient(
-      600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-      rgba(255, 102, 0, 0.15),
-      rgba(255, 170, 68, 0.1),
-      rgba(255, 68, 68, 0.05),
-      transparent 40%
-    );
-  }
-
-  .experiment-card:hover .glow-overlay {
-    opacity: 1;
-  }
-
-  /* Without hover the overlay divs have nothing to reveal; take the empty
-     elements out of layout so they cannot influence the card. */
-  @media (hover: none) {
-    .card-grid-overlay,
-    .glow-overlay {
-      display: none;
-    }
-  }
-
-  /* Enhanced experiment window hover with cyan/magenta glow */
-  .experiment-card:hover .experiment-window {
-    border-color: rgba(255, 255, 255, 0.3);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      0 20px 40px rgba(0, 0, 0, 0.6),
-      0 0 40px rgba(0, 255, 255, 0.1),
-      0 0 80px rgba(255, 0, 255, 0.1);
-  }
-
-  /* Responsive corner accents for smaller screens */
-  @media (max-width: 640px) {
-    .card-corner-accent {
-      width: 15px;
-      height: 15px;
-    }
-
-    .experiment-card:hover .card-corner-accent {
-      width: 20px;
-      height: 20px;
-    }
+  .experiment-card:hover,
+  .experiment-card:focus-visible {
+    border-color: rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.03);
   }
 
   .experiment-preview {
-    @apply w-full h-48 bg-black/50 flex items-center justify-center relative overflow-hidden;
+    aspect-ratio: 16 / 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0.5);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   }
 
+  .experiment-info {
+    padding: 1.25rem;
+  }
+
+  .experiment-index {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: rgba(255, 255, 255, 0.4);
+    margin-bottom: 0.5rem;
+  }
+
+  .experiment-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.9);
+    margin-bottom: 0.5rem;
+  }
+
+  .experiment-arrow {
+    color: rgba(255, 255, 255, 0.4);
+    transition: transform 0.3s ease, color 0.3s ease;
+  }
+
+  .experiment-card:hover .experiment-arrow,
+  .experiment-card:focus-visible .experiment-arrow {
+    color: #ffffff;
+    transform: translateX(4px);
+  }
+
+  .experiment-description {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  /* Previews, all in greyscale. */
   .cube-container {
-    @apply w-24 h-24 relative;
+    width: 6rem;
+    height: 6rem;
+    position: relative;
     perspective: 200px;
   }
 
   .cube {
-    @apply w-full h-full relative;
+    width: 100%;
+    height: 100%;
+    position: relative;
     transform-style: preserve-3d;
   }
 
   /* The preview animations only run where the card can be hovered. On a phone
-     they kept one rotating preserve-3d cube, the orb's conic-gradient sweep
-     and pulse, and the shader tile's pulse running for as long as the grid was
-     on screen, for previews nobody is pointing at. */
+     they kept one rotating preserve-3d cube, the orb's sweep and the shader
+     tile's pulse running for as long as the grid was on screen, for previews
+     nobody is pointing at. */
   @media (hover: hover) {
     .cube {
       animation: rotate 4s infinite linear;
@@ -473,7 +319,9 @@ export const prerender = true;
   .cube::before,
   .cube::after {
     content: '';
-    @apply absolute inset-0 border-2 border-primary/60;
+    position: absolute;
+    inset: 0;
+    border: 2px solid rgba(255, 255, 255, 0.6);
   }
 
   .cube::before {
@@ -486,63 +334,44 @@ export const prerender = true;
     background: linear-gradient(-45deg, rgba(255,255,255,0.1), rgba(255,255,255,0.3));
   }
 
-  .experiment-info {
-    @apply p-4;
+  @keyframes rotate {
+    0% { transform: rotateX(0deg) rotateY(0deg); }
+    100% { transform: rotateX(360deg) rotateY(360deg); }
   }
 
-  /* Fractal orb preview (Quaternion Fractal card). The resting glow is a
-     static box-shadow so a phone, where nothing animates, still shows it. */
+  /* Fractal orb preview (Quaternion Fractal card): a lit grey sphere with a
+     slow banded sweep. Transform-only animation, so it composites. */
   .fractal-orb {
     width: 96px;
     height: 96px;
     border-radius: 50%;
     background:
-      radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.9), transparent 40%),
-      conic-gradient(from 0deg, #ff2079, #faff00, #00e5ff, #05ffa1, #ff2079);
-    background-size: 100% 100%, 220% 220%;
-    filter: blur(0.4px) saturate(1.2);
-    box-shadow:
-      0 0 30px rgba(0, 229, 255, 0.35),
-      0 0 60px rgba(255, 32, 121, 0.25),
-      inset 0 0 24px rgba(0, 0, 0, 0.55);
+      radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.85), transparent 42%),
+      repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.22) 0deg 20deg, rgba(255, 255, 255, 0.06) 20deg 40deg);
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.6);
+    outline: 1px solid rgba(255, 255, 255, 0.15);
+    outline-offset: 8px;
   }
 
-  /* Under hover the orb keeps its original pulse, box-shadow stops included.
-     That repaints the orb through its filter every frame, which is what it
-     always cost on desktop; the keyframes sit inside the gate so a phone
-     never pays for it. */
   @media (hover: hover) {
     .fractal-orb {
-      animation: orbSpin 8s linear infinite, orbPulse 4s ease-in-out infinite;
-    }
-
-    .experiment-card:hover .fractal-orb {
-      animation-duration: 3s, 2s;
+      animation: orbSpin 12s linear infinite;
     }
 
     @keyframes orbSpin {
-      0% { background-position: 30% 28%, 0% 50%; }
-      100% { background-position: 30% 28%, 220% 50%; }
-    }
-
-    @keyframes orbPulse {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 30px rgba(0, 229, 255, 0.35), 0 0 60px rgba(255, 32, 121, 0.25), inset 0 0 24px rgba(0, 0, 0, 0.55); }
-      50% { transform: scale(1.08); box-shadow: 0 0 44px rgba(0, 229, 255, 0.5), 0 0 90px rgba(255, 32, 121, 0.35), inset 0 0 24px rgba(0, 0, 0, 0.5); }
+      to { transform: rotate(360deg); }
     }
   }
 
-  /* Shader tile preview (Advanced Shaders card): the experiment's three
-     uniform colors as a gradient face inside a faint wireframe outline. */
+  /* Shader tile preview (Advanced Shaders card): a grey gradient face inside
+     a faint wireframe outline. */
   .shader-tile {
     position: relative;
     width: 84px;
     height: 84px;
     transform: rotate(45deg);
     background:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.25), transparent 55%),
-      linear-gradient(90deg, #ff6b6b, #4ecdc4),
-      #45b7d1;
-    box-shadow: 0 0 36px rgba(78, 205, 196, 0.3);
+      linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08) 70%);
   }
 
   .shader-tile::after {
@@ -557,27 +386,58 @@ export const prerender = true;
       animation: shaderPulse 3s ease-in-out infinite;
     }
 
-    .experiment-card:hover .shader-tile {
-      animation-duration: 1.5s;
-    }
-
     @keyframes shaderPulse {
-      0%, 100% { transform: rotate(45deg) scale(1); filter: brightness(0.9); }
-      50% { transform: rotate(45deg) scale(1.06); filter: brightness(1.1); }
+      0%, 100% { transform: rotate(45deg) scale(1); opacity: 0.85; }
+      50% { transform: rotate(45deg) scale(1.06); opacity: 1; }
     }
   }
 
-  .experiment-overlay {
-    @apply absolute top-4 right-4 w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300;
+  /* Where to go next */
+  .next-section {
+    max-width: 52rem;
+    margin-top: 5rem;
   }
 
-  .experiment-overlay svg {
-    @apply text-primary/80;
+  .reading-list {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  @keyframes rotate {
-    0% { transform: rotateX(0deg) rotateY(0deg); }
-    100% { transform: rotateX(360deg) rotateY(360deg); }
+  .reading-link {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.95rem;
+    transition: color 0.3s ease, border-color 0.3s ease;
+  }
+
+  .reading-link:hover,
+  .reading-link:focus-visible {
+    color: #ffffff;
+    border-bottom-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .reading-kicker {
+    flex: none;
+    width: 6rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  .reading-arrow {
+    margin-left: auto;
+    color: rgba(255, 255, 255, 0.4);
+    transition: transform 0.3s ease, color 0.3s ease;
+  }
+
+  .reading-link:hover .reading-arrow,
+  .reading-link:focus-visible .reading-arrow {
+    color: #ffffff;
+    transform: translateX(4px);
   }
 
   /* Responsive */
@@ -607,7 +467,7 @@ export const prerender = true;
 <script>
   import { onPageReady } from '../scripts/pageReady';
   import { DURATION, EASE } from '../scripts/motion';
-  import { addHeroCharIntro, animateLineExpand, batchScrollReveal, scrollReveal, createPageIntroTimeline, initHeroGlow, bindPointerGlow } from '../scripts/animations';
+  import { addHeroCharIntro, batchScrollReveal, scrollReveal, createPageIntroTimeline, initHeroGlow } from '../scripts/animations';
   import { initKineticText } from '../scripts/kinetic-text';
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -640,7 +500,6 @@ export const prerender = true;
       // Skipped on client-side navigations — the header is being morphed
       // between routes by the shared page-title view transition instead.
       addHeroCharIntro(tl, document.querySelectorAll('.hero-title .char'), 0);
-      tl.add(() => animateLineExpand('.accent-line'), 0.3);
       tl.to('.hero-subtitle', { opacity: 1, y: 0, duration: DURATION.page, ease: EASE.enter }, 0.35);
       tl.to('.hero-description', { opacity: 1, y: 0, duration: DURATION.page, ease: EASE.enter }, 0.45);
       tl.to('.scroll-indicator', { opacity: 1, duration: DURATION.page, ease: EASE.enter }, 0.6);
@@ -681,9 +540,8 @@ export const prerender = true;
       });
     }
 
-    scrollReveal('.section-title');
     batchScrollReveal('.experiment-card');
-    scrollReveal('.coming-soon-section');
+    scrollReveal('.next-section');
 
     kineticCleanup = initKineticText('.hero-title');
   });
@@ -761,14 +619,5 @@ export const prerender = true;
         document.dispatchEvent(new CustomEvent('forgeMouseLeave'));
       });
     }
-
-    // ===== EXPERIMENT CARDS GLOW EFFECT =====
-    const experimentCards = document.querySelectorAll<HTMLElement>('.experiment-card');
-
-    experimentCards.forEach((card) => {
-      const glowOverlay = card.querySelector<HTMLElement>('.glow-overlay');
-      // Rect cached per hover, writes batched into one frame.
-      if (glowOverlay) bindPointerGlow(card, glowOverlay);
-    });
   });
 </script>

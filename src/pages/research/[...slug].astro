@@ -1,5 +1,7 @@
 ---
+import { isPublished } from "../../utils/published";
 import { Image } from "astro:assets";
+import { formatContentDate, contentDateAttribute } from "../../scripts/formatDate";
 import { getImageSize } from "../../utils/imageSize";
 import { getCollection, getEntry } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
@@ -23,18 +25,50 @@ const diagrams = diagramsFor("research", research.slug);
 
 type ResearchStatus = "completed" | "in-progress" | "coming-soon";
 
-// Status colors
-const statusColors: Record<ResearchStatus, string> = {
-  completed: "bg-green-500/10 text-green-300 border-green-500/30",
-  "in-progress": "bg-blue-500/10 text-blue-300 border-blue-500/30",
-  "coming-soon": "bg-yellow-500/10 text-yellow-300 border-yellow-500/30",
+const statusText: Record<ResearchStatus, string> = {
+  completed: "Completed",
+  "in-progress": "In Progress",
+  "coming-soon": "Coming Soon",
 };
 
-const statusText: Record<ResearchStatus, string> = {
-  completed: "COMPLETED",
-  "in-progress": "IN PROGRESS",
-  "coming-soon": "COMING SOON",
-};
+const [allProjects, allResearch, allPosts] = await Promise.all([
+  getCollection("project"),
+  getCollection("research"),
+  getCollection("blog"),
+]);
+
+// Previous / next follow the order of the /research index: completed, in
+// progress, coming soon, newest first within each.
+const statusOrder: Record<string, number> = { completed: 0, "in-progress": 1, "coming-soon": 2 };
+const orderedResearch = [...allResearch].sort((a, b) => {
+  const statusCompare = (statusOrder[a.data.status] ?? 0) - (statusOrder[b.data.status] ?? 0);
+  if (statusCompare !== 0) return statusCompare;
+  return new Date(b.data.date || 0).getTime() - new Date(a.data.date || 0).getTime();
+});
+const position = orderedResearch.findIndex((r) => r.slug === research.slug);
+const prevResearch = position > 0 ? orderedResearch[position - 1] : undefined;
+const nextResearch = position >= 0 && position < orderedResearch.length - 1 ? orderedResearch[position + 1] : undefined;
+
+// Related work: projects, other research and published posts that share at
+// least one tag, most shared tags first, then newest. Prev / next are left
+// out so the same link is not offered twice.
+const normTag = (tag: string) => tag.trim().toLowerCase();
+const ownTags = new Set(research.data.tags.map(normTag));
+const pagerHrefs = new Set([prevResearch, nextResearch].filter(Boolean).map((r) => `/research/${r!.slug}`));
+const related = [
+  ...allResearch
+    .filter((e) => e.slug !== research.slug)
+    .map((e) => ({ kind: "Research", href: `/research/${e.slug}`, title: e.data.title, date: e.data.date, tags: e.data.tags })),
+  ...allProjects.map((e) => ({ kind: "Project", href: `/project/${e.slug}`, title: e.data.title, date: e.data.date, tags: e.data.tags })),
+  ...allPosts
+    .filter((e) => isPublished(e))
+    .map((e) => ({ kind: "Writing", href: `/blog/${e.slug}`, title: e.data.title, date: e.data.date, tags: e.data.tags })),
+]
+  .filter((r) => !pagerHrefs.has(r.href))
+  .map((r) => ({ ...r, shared: r.tags.filter((t) => ownTags.has(normTag(t))).length }))
+  .filter((r) => r.shared > 0)
+  .sort((a, b) => b.shared - a.shared || String(b.date).localeCompare(String(a.date)))
+  .slice(0, 4);
 
 // The image field is written three ways across the collections ("@images/x"
 // is a Vite build alias, "images/x" has no leading slash, "/images/x" is
@@ -77,7 +111,7 @@ export const prerender = true;
     <div class="flex-grow">
       <Navbar>
         <!-- Breadcrumbs -->
-        <nav class="sm:px-20 px-6 pt-8 pb-4" aria-label="Breadcrumb">
+        <nav class="sm:px-20 px-6 pt-8" aria-label="Breadcrumb">
           <ol class="breadcrumb font-mono text-sm flex items-center gap-2 text-white/50">
             <li>
               <a href="/" class="hover:text-white/80 transition-colors">Home</a>
@@ -87,100 +121,90 @@ export const prerender = true;
               <a href="/research" class="hover:text-white/80 transition-colors">Research</a>
             </li>
             <li aria-hidden="true">/</li>
-            <li class="text-white/70 truncate max-w-[200px] sm:max-w-none">
+            <li class="text-white/70 truncate max-w-[200px] sm:max-w-none" aria-current="page">
               {research.data.title}
             </li>
           </ol>
         </nav>
 
-        <!-- Hero Section -->
-        <section class="hero-section w-full sm:px-20 px-6 py-12 flex flex-col justify-center" style="min-height: 50vh;">
-          <div class="w-full">
-            <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={research.data.title}>
-              <span class="hero-title-letters" aria-hidden="true">
-                {research.data.title.toUpperCase().split(' ').map((word, wordIndex) => {
-                  let charCount = 0;
-                  for (let i = 0; i < wordIndex; i++) {
-                    charCount += research.data.title.toUpperCase().split(' ')[i].length;
-                  }
-                  return (
-                    <>
-                      {wordIndex > 0 && <span class="word-space">{' '}</span>}
-                      <span class="word">
-                        {word.split('').map((char, charIndex) => (
-                          <span class={`char char-${charCount + charIndex + 1}`}>{char}</span>
-                        ))}
-                      </span>
-                    </>
-                  );
-                })}
-              </span>
-            </h1>
-          </div>
+        <!-- Hero: the kinetic title, sized to its content -->
+        <section class="hero-section w-full sm:px-20 px-6 pt-10 pb-10">
+          <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={research.data.title}>
+            <span class="hero-title-letters" aria-hidden="true">
+              {research.data.title.toUpperCase().split(' ').map((word, wordIndex) => {
+                let charCount = 0;
+                for (let i = 0; i < wordIndex; i++) {
+                  charCount += research.data.title.toUpperCase().split(' ')[i].length;
+                }
+                return (
+                  <>
+                    {wordIndex > 0 && <span class="word-space">{' '}</span>}
+                    <span class="word">
+                      {word.split('').map((char, charIndex) => (
+                        <span class={`char char-${charCount + charIndex + 1}`}>{char}</span>
+                      ))}
+                    </span>
+                  </>
+                );
+              })}
+            </span>
+          </h1>
         </section>
 
-        <!-- Metadata Section -->
-        <section class="metadata-section w-full sm:px-20 px-6 py-8 border-t border-white/10">
-          <div class="flex flex-col gap-6">
-            <!-- Status Badge -->
-            <div class="flex items-center gap-4">
-              <span class={`status-badge font-mono text-xs px-3 py-1.5 rounded border ${statusColors[research.data.status as ResearchStatus]}`}>
-                {statusText[research.data.status as ResearchStatus]}
-              </span>
-            </div>
+        <!-- At a glance: summary, status, date, tags and outbound links -->
+        <section class="metadata-section w-full sm:px-20 px-6 pb-12">
+          <div class="article-column">
+            <p class="lead">{research.data.description}</p>
 
-            <!-- Tags -->
-            {research.data.tags && research.data.tags.length > 0 && (
-              <div class="flex flex-wrap gap-2">
-                {research.data.tags.map((tag: string) => (
-                  <span class="font-mono text-xs px-3 py-1 rounded bg-white/5 text-white/60 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all">
-                    {tag}
+            <dl class="glance">
+              <div class="glance-row">
+                <dt>Status</dt>
+                <dd>
+                  <span class="status-pill" data-status={research.data.status}>
+                    {statusText[research.data.status as ResearchStatus]}
                   </span>
-                ))}
+                </dd>
+              </div>
+              {research.data.date && (
+                <div class="glance-row">
+                  <dt>Date</dt>
+                  <dd>
+                    <time datetime={contentDateAttribute(research.data.date)}>{formatContentDate(research.data.date)}</time>
+                  </dd>
+                </div>
+              )}
+              {research.data.tags && research.data.tags.length > 0 && (
+                <div class="glance-row">
+                  <dt>Tags</dt>
+                  <dd>
+                    <ul class="glance-tags">
+                      {research.data.tags.map((tag: string) => <li>{tag}</li>)}
+                    </ul>
+                  </dd>
+                </div>
+              )}
+            </dl>
+
+            {(research.data.github || research.data.paper) && (
+              <div class="intro-actions">
+                {research.data.paper && (
+                  <a href={research.data.paper} target="_blank" rel="noopener noreferrer" class="intro-action" data-haptic="light">
+                    Research Paper <span class="action-arrow" aria-hidden="true">&#8599;</span>
+                  </a>
+                )}
+                {research.data.github && (
+                  <a href={research.data.github} target="_blank" rel="noopener noreferrer" class="intro-action" data-haptic="light">
+                    GitHub <span class="action-arrow" aria-hidden="true">&#8599;</span>
+                  </a>
+                )}
               </div>
             )}
-
-            <!-- Links -->
-            <div class="flex flex-wrap gap-4">
-              {research.data.github && (
-                <a
-                  href={research.data.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="link-button group flex items-center gap-2 font-mono text-sm px-4 py-2 rounded border border-white/20 text-white/70 hover:text-white hover:border-white/40 transition-all"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                  </svg>
-                  <span>GitHub</span>
-                  <svg class="h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                  </svg>
-                </a>
-              )}
-              {research.data.paper && (
-                <a
-                  href={research.data.paper}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="link-button group flex items-center gap-2 font-mono text-sm px-4 py-2 rounded border border-white/20 text-white/70 hover:text-white hover:border-white/40 transition-all"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                  <span>Research Paper</span>
-                  <svg class="h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                  </svg>
-                </a>
-              )}
-            </div>
           </div>
         </section>
 
         <!-- HOW IT WORKS: animated diagrams from src/data/diagrams.ts. -->
         {diagrams.length > 0 && (
-          <section class="diagram-section w-full sm:px-20 px-6 pt-12">
+          <section class="diagram-section w-full sm:px-20 px-6 pt-12 border-t border-white/10">
             <h2 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-white/50">
               // HOW IT WORKS
             </h2>
@@ -188,12 +212,12 @@ export const prerender = true;
           </section>
         )}
 
-        <!-- Story Content Section -->
-        <section class="content-section w-full sm:px-20 px-6 py-12">
-          <div class="w-full">
-            <div class="section-label font-mono text-sm tracking-[0.3em] uppercase text-white/50 mb-8">
+        <!-- Story content at a readable measure, left-aligned with the title -->
+        <section class="content-section w-full sm:px-20 px-6 py-12 border-t border-white/10">
+          <div class="article-column">
+            <h2 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-white/50 mb-8">
               // RESEARCH DETAILS
-            </div>
+            </h2>
             <div class="story-content">
               <MarkdownContent>
                 <Content />
@@ -202,59 +226,77 @@ export const prerender = true;
           </div>
         </section>
 
-        <!-- Image Gallery Section -->
+        <!-- Gallery: each image framed to its own aspect ratio -->
         {research.data.images && research.data.images.length > 0 && (
           <section class="gallery-section w-full sm:px-20 px-6 py-12 border-t border-white/10">
-            <div class="w-full">
-              <div class="section-label font-mono text-sm tracking-[0.3em] uppercase text-white/50 mb-8">
-                // GALLERY
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {research.data.images.map((image: { src: string; alt: string }) => (
-                  <div class="gallery-item group relative overflow-hidden rounded-lg border border-white/10 hover:border-white/30 transition-all duration-500">
-                    <Image
-                      src={image.src}
-                      alt={image.alt}
-                      width={getImageSize(image.src).width}
-                      height={getImageSize(image.src).height}
-                      widths={getImageSize(image.src).widths}
-                      sizes="(max-width: 767px) 100vw, 50vw"
-                      format="webp"
-                      quality={76}
-                      loading="lazy"
-                      decoding="async"
-                      class="w-full h-full object-cover transition-all duration-500 filter grayscale-[0.3] group-hover:grayscale-0 group-hover:scale-105"
-                      style="aspect-ratio: 16/9;"
-                    />
-                    <div class="absolute inset-0 border-2 border-transparent group-hover:border-white/20 transition-all duration-500 pointer-events-none" />
-                  </div>
-                ))}
-              </div>
+            <h2 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-white/50 mb-8">
+              // GALLERY
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+              {research.data.images.map((image: { src: string; alt: string }) => (
+                <figure class="gallery-item">
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    width={getImageSize(image.src).width}
+                    height={getImageSize(image.src).height}
+                    widths={getImageSize(image.src).widths}
+                    sizes="(max-width: 639px) calc(100vw - 48px), (max-width: 767px) calc(100vw - 160px), calc((100vw - 184px) / 2)"
+                    format="webp"
+                    quality={76}
+                    loading="lazy"
+                    decoding="async"
+                    class="block w-full h-auto"
+                  />
+                </figure>
+              ))}
             </div>
           </section>
         )}
 
-        <!-- Navigation Section -->
+        <!-- Where next: related work by shared tags, then prev / next -->
         <section class="navigation-section w-full sm:px-20 px-6 py-12 border-t border-white/10">
-          <div class="flex flex-col sm:flex-row gap-4 justify-between">
-            <a
-              href="/research"
-              class="nav-button group flex items-center gap-2 font-mono text-sm px-6 py-3 rounded border border-white/20 text-white/70 hover:text-white hover:border-white/40 hover:bg-white/5 transition-all"
-            >
-              <svg class="h-4 w-4 transition-transform group-hover:-translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-              </svg>
-              <span>Back to Research</span>
-            </a>
-            <a
-              href="/project"
-              class="nav-button group flex items-center gap-2 font-mono text-sm px-6 py-3 rounded border border-white/20 text-white/70 hover:text-white hover:border-white/40 hover:bg-white/5 transition-all"
-            >
-              <span>View Projects</span>
-              <svg class="h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-              </svg>
-            </a>
+          <div class="article-column">
+            {related.length > 0 && (
+              <div class="related-section">
+                <h2 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-white/50 mb-6">
+                  // RELATED
+                </h2>
+                <ul class="reading-list">
+                  {related.map((r) => (
+                    <li>
+                      <a href={r.href} class="reading-link">
+                        <span class="reading-kicker">{r.kind}</span>
+                        <span>{r.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {(prevResearch || nextResearch) && (
+              <nav class="pager" aria-label="More research">
+                {prevResearch ? (
+                  <a href={`/research/${prevResearch.slug}`} class="pager-link" rel="prev">
+                    <span class="pager-kicker"><span class="pager-arrow" aria-hidden="true">&larr;</span> Previous</span>
+                    <span class="pager-title">{prevResearch.data.title}</span>
+                  </a>
+                ) : <span class="pager-spacer" aria-hidden="true"></span>}
+                {nextResearch ? (
+                  <a href={`/research/${nextResearch.slug}`} class="pager-link pager-next" rel="next">
+                    <span class="pager-kicker">Next <span class="pager-arrow" aria-hidden="true">&rarr;</span></span>
+                    <span class="pager-title">{nextResearch.data.title}</span>
+                  </a>
+                ) : <span class="pager-spacer" aria-hidden="true"></span>}
+              </nav>
+            )}
+
+            <div class="intro-actions">
+              <a href="/research" class="intro-action" data-haptic="light">All research</a>
+              <a href="/project" class="intro-action" data-haptic="light">Projects</a>
+              <a href="/blog" class="intro-action" data-haptic="light">Writing</a>
+            </div>
           </div>
         </section>
       </Navbar>
@@ -397,53 +439,38 @@ export const prerender = true;
     animation: slideUp 0.6s ease-out 0.5s backwards;
   }
 
-  /* Story Content Typography */
-  .story-content :global(h2) {
-    font-family: inherit;
-    font-size: clamp(1.5rem, 3vw, 2rem);
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.95);
-    margin-top: 3rem;
-    margin-bottom: 1.5rem;
-    padding-left: 2rem;
-    border-left: 2px solid rgba(255, 255, 255, 0.2);
-    transition: border-color 0.4s ease;
+  /* One readable column, left-aligned with the title and breadcrumbs. */
+  .article-column {
+    max-width: 52rem;
   }
 
-  /* Hover changes only the rule colour, never padding, so the heading
-     does not shift or re-wrap while someone is reading it. */
-  .story-content :global(h2:hover) {
-    border-left-color: rgba(255, 255, 255, 0.5);
+  /* Prose comes from the shared MarkdownContent renderer (one heading style,
+     one text measure, same as blog and experience). The only change here is
+     alignment: this page's title, metadata and section header sit flush left
+     in .article-column, so the text column starts on that same edge instead
+     of being centred. */
+  .story-content :global(.markdown-content),
+  .story-content :global(.markdown-content > *) {
+    margin-left: 0;
   }
 
-  .story-content :global(h3) {
-    font-family: inherit;
-    font-size: clamp(1.25rem, 2.5vw, 1.5rem);
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
-    margin-top: 2.5rem;
-    margin-bottom: 1rem;
-  }
-
-  .story-content :global(p) {
-    font-size: clamp(0.9375rem, 2vw, 1.0625rem);
-    line-height: 1.8;
-    color: rgba(255, 255, 255, 0.75);
-    margin-bottom: 1.5rem;
-  }
-
-  /* Gallery Animation */
+  /* Gallery: every image at its own aspect ratio, a hairline frame that
+     brightens on hover. No zoom, lift or filter. */
   .gallery-section {
     animation: slideUp 0.6s ease-out 0.7s backwards;
   }
 
   .gallery-item {
-    transform: translateY(0);
-    transition: transform 0.5s ease;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
+    background: #000000;
+    transition: border-color 0.3s ease;
   }
 
   .gallery-item:hover {
-    transform: translateY(-8px);
+    border-color: rgba(255, 255, 255, 0.35);
   }
 
   /* Navigation Section */
@@ -467,14 +494,211 @@ export const prerender = true;
     }
   }
 
+  /* ===== AT A GLANCE (same language as the About intro) ===== */
+  .lead {
+    max-width: 68ch;
+    font-size: clamp(1rem, 1.4vw, 1.2rem);
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .glance {
+    margin-top: 2rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    max-width: 40rem;
+  }
+
+  .glance-row {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 1rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .glance dt {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+    padding-top: 0.2rem;
+  }
+
+  .glance dd {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .glance-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .glance-tags li {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0.25rem;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+  }
+
+  .status-pill[data-status="in-progress"] {
+    color: rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .status-pill[data-status="in-progress"]::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  .intro-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .intro-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.25rem;
+    padding: 0.6rem 1rem;
+    transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease;
+  }
+
+  .intro-action:hover,
+  .intro-action:focus-visible {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.6);
+    background-color: rgba(255, 255, 255, 0.04);
+  }
+
+  .action-arrow {
+    transition: transform 0.3s ease;
+  }
+
+  .intro-action:hover .action-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  /* ===== WHERE NEXT ===== */
+  .related-section {
+    margin-bottom: 3rem;
+  }
+
+  .reading-list {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .reading-link {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.95rem;
+    transition: color 0.3s ease, border-color 0.3s ease;
+  }
+
+  .reading-link:hover,
+  .reading-link:focus-visible {
+    color: #ffffff;
+    border-bottom-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .reading-kicker {
+    flex: none;
+    width: 6rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
+  }
+
+  .pager-next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .pager-link:hover,
+  .pager-link:focus-visible {
+    border-color: rgba(255, 255, 255, 0.4);
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  .pager-kicker {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  .pager-arrow {
+    display: inline-block;
+    transition: transform 0.3s ease;
+  }
+
+  .pager-link:hover .pager-arrow {
+    transform: translateX(-3px);
+  }
+
+  .pager-next:hover .pager-arrow {
+    transform: translateX(3px);
+  }
+
+  .pager-title {
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
   /* Mobile Responsive */
   @media (max-width: 640px) {
-    .hero-section {
-      min-height: 35vh !important;
-      padding-top: 2rem;
-      padding-bottom: 2rem;
-    }
-
     /* Sized so the longest single word on any page (ECHOCARDIOGRAPHY,
        16 glyphs) fits at 390px. IBM Plex Mono advances 0.6em per glyph and
        WebKit's synthetic bold adds about 1px more, which is why 8.5vw rather
@@ -483,7 +707,11 @@ export const prerender = true;
       font-size: clamp(1.25rem, 8.5vw, 2.5rem);
     }
 
-    .metadata-section,
+    .hero-section {
+      padding-top: 2rem;
+      padding-bottom: 2rem;
+    }
+
     .content-section,
     .gallery-section,
     .navigation-section {
@@ -491,8 +719,17 @@ export const prerender = true;
       padding-bottom: 2rem;
     }
 
-    .navigation-section .flex {
-      flex-direction: column;
+    .glance-row {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+
+    .pager {
+      grid-template-columns: 1fr;
+    }
+
+    .pager-spacer {
+      display: none;
     }
   }
 </style>

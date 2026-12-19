@@ -1,4 +1,5 @@
 import { getCollection } from "astro:content";
+import { isPublished } from "../utils/published";
 
 // Hand-rolled rather than @astrojs/rss, which is not a dependency here. The
 // feed is ~40 lines of string building and adding a package to render one
@@ -11,11 +12,6 @@ export const prerender = true;
 const FEED_TITLE = "Rohan Singh: Writing";
 const FEED_DESCRIPTION =
   "Essays and notes on robotics, computer vision, startups and the path from mechanical engineering into software.";
-
-// A post shorter than this is a placeholder, not an essay. The real floor in
-// the collection is ~780 words, so anything under 150 is unambiguously a stub
-// and would embarrass us in a reader that shows the whole body.
-const STUB_WORD_FLOOR = 150;
 
 function escapeXml(value) {
   return String(value)
@@ -41,20 +37,8 @@ export function toPubDate(raw) {
   );
 }
 
-// Two independent tests, because a feed is the one surface a reader keeps a
-// copy of: an unfinished post that leaks into it cannot be taken back by
-// editing the page. The status check catches a post marked not ready, and the
-// word count catches one whose status was never set but which is still a
-// placeholder body.
-export function isPublished(entry) {
-  const status = String(entry.data.status ?? "").trim().toLowerCase();
-  if (status === "coming soon" || status === "draft") return false;
-
-  const words = String(entry.body ?? "")
-    .split(/\s+/)
-    .filter(Boolean).length;
-  return words >= STUB_WORD_FLOOR;
-}
+// Re-exported for anything that still imports it from here.
+export { isPublished };
 
 export async function GET(context) {
   // `context.site` is the `site` value from astro.config.mjs. Every URL in a

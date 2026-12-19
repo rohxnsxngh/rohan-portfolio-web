@@ -38,6 +38,27 @@ export default defineConfig({
   adapter: vercel({
     webAnalytics: { enabled: true },
     imageService: true, // Uses Vercel's image optimization in production
+    // Passing imagesConfig replaces the adapter's default wholesale, so
+    // `sizes` must stay the exact list src/utils/imageSize.ts and
+    // src/plugins/rehypeMarkdownImageSizes.mjs emit `w` candidates from (any
+    // other width returns HTTP 400). Two changes from the default:
+    // - formats: AVIF first. Browsers that send Accept: image/avif get it
+    //   (typically 20-30% smaller than WebP for these photos); the rest still
+    //   get WebP. Each format is its own transformation and cache entry, so
+    //   an image requested by both AVIF and WebP browsers is transformed
+    //   twice per width (the first AVIF request is also slower to encode).
+    //   Drop AVIF here if the plan's transformation quota gets tight.
+    // - minimumCacheTTL: the default is 60s, after which an optimised image
+    //   is re-validated against its source. A week matches the policy
+    //   scripts/vercel-cache-headers.mjs gives public/ assets. Because of
+    //   it, replacing an image means giving it a new filename; a file
+    //   swapped under the same name can stay stale for up to a week.
+    imagesConfig: {
+      sizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+      domains: [],
+      formats: ["image/avif", "image/webp"],
+      minimumCacheTTL: 604800,
+    },
   }),
   vite: {
     resolve: {

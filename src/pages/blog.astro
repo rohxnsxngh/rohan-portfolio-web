@@ -1,4 +1,5 @@
 ---
+import { isPublished } from "../utils/published";
 import Navbar from "../layouts/Navigation.astro";
 import Footer from "../layouts/Footer.astro";
 import Layout from "../layouts/Layout.astro";
@@ -15,12 +16,20 @@ const allBlogArticles: CollectionEntry<"blog">[] = (await getCollection("blog"))
   // happens to fall and looks like it was never added.
   .sort((a, b) => String(b.data.date).localeCompare(String(a.data.date)));
 
-// Same normalization as src/pages/blog/[...slug].astro: frontmatter writes the
-// finished state as "Complete", "Completed" or "Published", in any case.
-const isPublished = (status?: string) => {
-  const s = String(status ?? "").trim().toLowerCase().replace(/\s+/g, "-");
-  return s === "complete" || s === "completed" || s === "published";
-};
+// "Start here": three posts that introduce the work, pinned above the grid.
+// Checked at build time so a renamed or deleted post fails the build loudly
+// instead of quietly dropping out of the row.
+const START_HERE_SLUGS = ["running-octapulse-yc-w26", "harness-not-the-model", "founder-to-venture-partner"];
+const startHere = START_HERE_SLUGS.map((slug) => {
+  const entry = allBlogArticles.find((a) => a.slug === slug);
+  if (!entry) {
+    throw new Error(`blog.astro: "Start here" post "${slug}" does not exist in src/content/blog.`);
+  }
+  if (!isPublished(entry)) {
+    throw new Error(`blog.astro: "Start here" post "${slug}" is not published (draft, coming soon or a stub).`);
+  }
+  return entry;
+});
 
 // Category definitions with keywords that map articles to categories
 const categoryDefinitions = [
@@ -110,10 +119,20 @@ export const prerender = true;
 ---
 
 <Layout title="Writing" description="Essays and notes on robotics, computer vision, startups and the path from mechanical engineering into software.">
+  <!-- The hero copy starts hidden for the GSAP intro; without scripts nothing
+       would reveal it, so show it outright. -->
+  <noscript>
+    <style is:inline>
+      .label-intro, .statement, .cta-section, .scroll-indicator, .hero-name .char {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    </style>
+  </noscript>
   <Navbar>
     <!-- HERO SECTION - Full page keyboard background like homepage -->
     <div
-      class="hero-section relative min-h-screen bg-secondary flex items-center justify-center overflow-hidden"
+      class="hero-section relative min-h-[78vh] bg-secondary flex items-center justify-center overflow-hidden"
       id="hero-section"
     >
       <!-- FULL PAGE KEYBOARD BACKGROUND -->
@@ -137,7 +156,7 @@ export const prerender = true;
           <!-- Small intro label -->
           <div class="label-intro mb-6 sm:mb-8">
             <span class="text-primary/50 font-mono text-xs sm:text-sm tracking-[0.3em] uppercase">
-              Thoughts • Ideas • Insights
+              Robotics · Computer vision · Startups
             </span>
           </div>
 
@@ -161,7 +180,7 @@ export const prerender = true;
           <div class="cta-section flex flex-col sm:flex-row gap-4 sm:gap-6 items-start sm:items-center pointer-events-auto">
             <a
               href="#blog-content"
-              class="cta-primary group relative inline-flex items-center justify-center px-7 py-3 bg-primary text-secondary font-mono text-sm sm:text-base tracking-wider font-bold overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-primary/40"
+              class="cta-primary group relative inline-flex items-center justify-center px-7 py-3 bg-primary text-secondary font-mono text-sm sm:text-base tracking-wider font-bold overflow-hidden transition-colors duration-300 hover:bg-primary/85"
               data-haptic="medium"
             >
               <span class="relative z-10">READ ARTICLES</span>
@@ -238,7 +257,6 @@ export const prerender = true;
               </svg>
               <span class="mobile-toc-label">Menu</span>
             </div>
-            <div class="mobile-toc-btn-glow"></div>
           </div>
         </button>
 
@@ -368,7 +386,6 @@ export const prerender = true;
                         <!-- Article List (Collapsible Content) -->
                         <div class="category-content pl-4 mt-1 space-y-1 overflow-hidden">
                           {articles.map((article, index) => {
-                            const isComplete = isPublished(article.data.status);
                             const globalIndex = allBlogArticles.findIndex(a => a.slug === article.slug);
                             return (
                               <button
@@ -378,7 +395,6 @@ export const prerender = true;
                               >
                                 <span class="toc-bullet w-1.5 h-1.5 rounded-full bg-primary/20 group-hover:bg-primary/60 transition-colors flex-shrink-0"></span>
                                 <span class="toc-article-title text-xs font-mono text-primary/60 group-hover:text-primary/90 transition-colors line-clamp-1 flex-grow">{article.data.title}</span>
-                                {isComplete && <span class="toc-status-dot flex-shrink-0"></span>}
                               </button>
                             );
                           })}
@@ -401,58 +417,52 @@ export const prerender = true;
 
           <!-- Main Content Area -->
           <main class="flex-grow min-w-0">
+            <!-- Start here: three posts that introduce the work -->
+            <section class="start-here mb-14" id="startHere" aria-labelledby="start-here-label">
+              <h2 id="start-here-label" class="list-label">Start here</h2>
+              <ul class="start-grid">
+                {startHere.map((article) => (
+                  <li>
+                    <a href={`/blog/${article.slug}`} class="start-card group" data-haptic="light">
+                      <span class="card-meta">
+                        {formatContentDate(article.data.date)} · {formatReadingTime(calculateReadingTime(article.body))}
+                      </span>
+                      <span class="start-title">{article.data.title}</span>
+                      <span class="start-desc line-clamp-3">{article.data.description}</span>
+                      <span class="start-cta">
+                        Read
+                        <svg class="start-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <h2 class="list-label">All writing <span class="list-count">{allBlogArticles.length}</span></h2>
+
             <!-- Blog Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="blogGrid">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="blogGrid">
           {allBlogArticles.map((article) => {
             const tags: string[] = article.data.tags || [];
-            const isComplete = isPublished(article.data.status);
+            const isComplete = isPublished(article);
             const readingTime = calculateReadingTime(article.body);
 
             return (
-              <a href={`/blog/${article.slug}`} class="group h-full relative blog-card" data-haptic="light" data-cursor-label="Read">
-                <!-- Corner accent marks -->
-                <div class="card-corner-accent card-corner-tl"></div>
-                <div class="card-corner-accent card-corner-tr"></div>
-                <div class="card-corner-accent card-corner-bl"></div>
-                <div class="card-corner-accent card-corner-br"></div>
-
-                <!-- Animated gradient border -->
-                <div class="card-gradient-border"></div>
-
-                <!-- Grid overlay -->
-                <div class="card-grid-overlay"></div>
-
-                <!-- Glow overlay that follows mouse -->
-                <div class="glow-overlay"></div>
-
-                <div class="card-content p-6 border border-accent/20 rounded-xl bg-secondary hover:bg-accent/5 transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl h-full flex flex-col relative z-10">
-                  <div class="flex flex-col h-full">
-                    <div class="flex justify-between items-start mb-3">
-                      <h2 class="text-xl font-bold group-hover:text-primary/90 transition-colors">{article.data.title}</h2>
-                      {!isComplete && (
-                        <span class="px-2 py-0.5 ml-2 rounded-full border text-xs whitespace-nowrap flex-shrink-0 bg-yellow-500/10 text-yellow-300 border-yellow-500/30">
-                          Coming Soon
-                        </span>
-                      )}
-                    </div>
-                    <div class="flex items-center gap-3 text-sm text-primary/60 mb-4">
-                      <span>{formatContentDate(article.data.date)}</span>
-                      <span class="text-primary/30">•</span>
-                      <span class="flex items-center gap-1">
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        {formatReadingTime(readingTime)}
-                      </span>
-                    </div>
-                    <p class="text-primary/80 flex-grow line-clamp-3">{article.data.description}</p>
-                    <div class="mt-4 flex flex-wrap gap-2">
-                      {tags.map(tag => (
-                        <span class="px-3 py-1 text-xs rounded-full bg-accent/10 text-primary/70">{tag}</span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+              <a href={`/blog/${article.slug}`} class="blog-card group" data-haptic="light" data-cursor-label="Read">
+                <span class="card-meta">
+                  {formatContentDate(article.data.date)} · {formatReadingTime(readingTime)}
+                  {!isComplete && <span class="card-draft">Coming soon</span>}
+                </span>
+                <h3 class="card-title">{article.data.title}</h3>
+                <p class="card-desc line-clamp-3">{article.data.description}</p>
+                <ul class="card-tags">
+                  {tags.map(tag => (
+                    <li class="card-tag">{tag}</li>
+                  ))}
+                </ul>
               </a>
             );
           })}
@@ -650,6 +660,8 @@ export const prerender = true;
   }
 
   /* ===== BLOG CARDS ===== */
+  /* Monochrome, hairline-bordered cards. Hover changes colour, border and a
+     faint background tint only: no lift, no glow, nothing that moves text. */
 
   .line-clamp-3 {
     display: -webkit-box;
@@ -658,181 +670,152 @@ export const prerender = true;
     overflow: hidden;
   }
 
-  .blog-card {
-    transition: transform 0.3s ease-out;
-    overflow: hidden;
+  .list-label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 1.25rem;
   }
 
-  .blog-card:hover {
-    transform: translateY(-4px);
+  .list-count {
+    color: rgba(255, 255, 255, 0.3);
   }
 
-  /* Corner accent marks */
-  .card-corner-accent {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border: 2px solid rgba(255, 255, 255, 0.4);
-    z-index: 15;
-    pointer-events: none;
-    transition: all 0.3s ease;
-    opacity: 1;
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
   }
 
-  .card-corner-tl {
-    top: -1px;
-    left: -1px;
-    border-right: none;
-    border-bottom: none;
-    border-radius: 12px 0 0 0;
+  .card-draft {
+    color: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 0.25rem;
+    padding: 0.1rem 0.4rem;
   }
 
-  .card-corner-tr {
-    top: -1px;
-    right: -1px;
-    border-left: none;
-    border-bottom: none;
-    border-radius: 0 12px 0 0;
+  .blog-card,
+  .start-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
+    background-color: #000000;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
   }
 
-  .card-corner-bl {
-    bottom: -1px;
-    left: -1px;
-    border-right: none;
-    border-top: none;
-    border-radius: 0 0 0 12px;
+  /* Search hides cards with Tailwind's .hidden; keep that winning over the
+     display above whatever order the stylesheets load in. */
+  .blog-card.hidden {
+    display: none;
   }
 
-  .card-corner-br {
-    bottom: -1px;
-    right: -1px;
-    border-left: none;
-    border-top: none;
-    border-radius: 0 0 12px 0;
+  .blog-card:hover,
+  .blog-card:focus-visible,
+  .start-card:hover,
+  .start-card:focus-visible {
+    border-color: rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.03);
   }
 
-  .blog-card:hover .card-corner-accent {
-    width: 30px;
-    height: 30px;
-    border-color: rgba(255, 255, 255, 0.8);
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
+  .card-title,
+  .start-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.92);
+    transition: color 0.3s ease;
   }
 
-  /* Gradient border. Static here; the sweep lives under (hover: hover) below. */
-  .card-gradient-border {
-    position: absolute;
-    inset: -2px;
-    border-radius: 0.75rem;
-    padding: 2px;
-    background: linear-gradient(
-      45deg,
-      transparent,
-      rgba(0, 255, 255, 0.3),
-      transparent,
-      rgba(255, 0, 255, 0.3),
-      transparent
-    );
-    background-size: 200% 200%;
-    background-position: 0% 50%;
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0.6;
-    pointer-events: none;
-    z-index: 5;
+  .blog-card:hover .card-title,
+  .start-card:hover .start-title {
+    color: #ffffff;
   }
 
-  /* The border sweep exists for a pointer that can hover. A phone never
-     holds that state (a tap on the card navigates), so on touch the border
-     rests on its first keyframe and the compositor gets to idle instead of
-     running nineteen infinite background-position animations down a
-     single-column list. */
-  @media (hover: hover) {
-    .card-gradient-border {
-      animation: borderGlow 4s linear infinite;
-    }
-
-    @keyframes borderGlow {
-      0%, 100% {
-        background-position: 0% 50%;
-      }
-      50% {
-        background-position: 100% 50%;
-      }
-    }
-
-    .blog-card:hover .card-gradient-border {
-      opacity: 1;
-      animation-duration: 2s;
-    }
+  /* flex-grow stays 0: a grown box shows lines past the 3-line clamp. */
+  .card-desc,
+  .start-desc {
+    flex-grow: 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.65);
   }
 
-  /* Grid overlay */
-  .card-grid-overlay {
-    position: absolute;
-    inset: 0;
-    border-radius: 0.75rem;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 20px 20px;
-    pointer-events: none;
-    z-index: 11;
-    opacity: 0;
-    transition: opacity 0.3s ease;
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: auto;
+    padding-top: 0.25rem;
   }
 
-  .blog-card:hover .card-grid-overlay {
-    opacity: 1;
+  .card-tag {
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.25rem;
+    padding: 0.2rem 0.45rem;
   }
 
-  /* Mouse-following glow effect. No will-change: it pinned a card-sized
-     screen-blended layer per card even while the overlay sat at opacity 0. */
-  .glow-overlay {
-    position: absolute;
-    inset: 0;
-    border-radius: 0.75rem;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    z-index: 50;
-    background: radial-gradient(
-      600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-      rgba(255, 102, 0, 0.2),
-      rgba(255, 170, 68, 0.15),
-      rgba(255, 68, 68, 0.08),
-      transparent 40%
-    );
-    mix-blend-mode: screen;
+  /* Start here row */
+  .start-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
   }
 
-  .blog-card:hover .glow-overlay {
-    opacity: 1;
-  }
-
-  /* Without hover the overlay divs have nothing to reveal; take the empty
-     elements out of layout so they cannot influence the card. */
-  @media (hover: none) {
-    .card-grid-overlay,
-    .glow-overlay {
-      display: none;
+  /* Three across wherever the main column has room for it: tablet (no
+     sidebar yet) and xl. Between 1024 and 1279 the sidebar takes 20rem and
+     three cards would be ~180px wide, so they stack. */
+  @media (min-width: 768px) and (max-width: 1023px), (min-width: 1280px) {
+    .start-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  /* Enhanced card content hover */
-  .card-content {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px rgba(0, 0, 0, 0.5);
+  .start-card {
+    border-color: rgba(255, 255, 255, 0.2);
   }
 
-  .blog-card:hover .card-content {
-    border-color: rgba(255, 255, 255, 0.3);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      0 20px 40px rgba(0, 0, 0, 0.6),
-      0 0 40px rgba(0, 255, 255, 0.1),
-      0 0 80px rgba(255, 0, 255, 0.1);
+  .start-cta {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+    transition: color 0.3s ease;
+  }
+
+  .start-card:hover .start-cta {
+    color: #ffffff;
+  }
+
+  .start-arrow {
+    width: 0.8rem;
+    height: 0.8rem;
+    transition: transform 0.3s ease;
+  }
+
+  .start-card:hover .start-arrow {
+    transform: translateX(3px);
   }
 
   /* ===== SIDEBAR TABLE OF CONTENTS ===== */
@@ -843,11 +826,9 @@ export const prerender = true;
 
   .sidebar-container {
     padding: 1.5rem;
-    border-radius: 16px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.05) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    border-radius: 0.5rem;
+    background: #000000;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     max-height: calc(100vh - 120px);
     overflow-y: auto;
   }
@@ -913,64 +894,31 @@ export const prerender = true;
   }
 
   .toc-article-item.active {
-    background: rgba(0, 255, 255, 0.08);
-    border-color: rgba(0, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
   }
 
   .toc-article-item.active .toc-bullet {
-    background: rgba(0, 255, 255, 0.8);
-    box-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.9);
   }
 
   .toc-article-item.active .toc-article-title {
     color: rgba(255, 255, 255, 0.95);
   }
 
-  .toc-status-dot {
-    width: 6px;
-    height: 6px;
-    background: #22c55e;
-    border-radius: 50%;
-    box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
-    animation: pulse-dot 2s ease-in-out infinite;
-  }
-
-  @keyframes pulse-dot {
-    0%, 100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 0.7;
-      transform: scale(1.2);
-    }
-  }
-
-  /* Highlight animation when TOC item is clicked */
+  /* Highlight when a contents item is clicked: the card's border brightens
+     and fades back. Border colour only, nothing moves. */
   .toc-highlight {
     animation: tocHighlight 2s ease-out;
   }
 
   @keyframes tocHighlight {
-    0% {
-      box-shadow:
-        0 0 0 2px rgba(0, 255, 255, 0.8),
-        0 0 30px rgba(0, 255, 255, 0.4),
-        0 0 60px rgba(0, 255, 255, 0.2);
-    }
-    50% {
-      box-shadow:
-        0 0 0 3px rgba(0, 255, 255, 0.5),
-        0 0 40px rgba(0, 255, 255, 0.3),
-        0 0 80px rgba(0, 255, 255, 0.1);
+    0%, 40% {
+      border-color: rgba(255, 255, 255, 0.8);
     }
     100% {
-      box-shadow: none;
+      border-color: rgba(255, 255, 255, 0.12);
     }
-  }
-
-  .toc-highlight .card-content {
-    border-color: rgba(0, 255, 255, 0.5) !important;
   }
 
   /* Mobile sidebar styles. Sized with top/bottom insets rather than 100vh: on
@@ -1019,29 +967,29 @@ export const prerender = true;
 
   /* ===== DESKTOP SIDEBAR COLLAPSE ===== */
 
+  /* Hidden until the sidebar is collapsed (.sidebar-toc.collapsed below).
+     This scoped rule outranks Tailwind's .hidden, so it must say none itself. */
   .sidebar-expand-btn {
-    display: flex;
+    display: none;
     align-items: center;
     gap: 0.75rem;
     padding: 1rem 1.25rem;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.06) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
     color: rgba(255, 255, 255, 0.7);
     font-family: 'IBM Plex Mono', monospace;
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     cursor: pointer;
-    transition: all 0.3s ease;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    transition: border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease;
     width: auto;
   }
 
   .sidebar-expand-btn:hover {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.1) 100%);
-    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.3);
     color: rgba(255, 255, 255, 0.95);
   }
 
@@ -1099,16 +1047,12 @@ export const prerender = true;
     border-radius: 16px;
     -webkit-backdrop-filter: blur(20px);
     backdrop-filter: blur(20px);
-    transition: all 0.3s ease;
+    transition: border-color 0.3s ease;
   }
 
-  .mobile-toc-btn:hover .mobile-toc-btn-bg {
-    border-color: rgba(255, 255, 255, 0.3);
-    transform: scale(1.02);
-  }
-
-  .mobile-toc-btn:active .mobile-toc-btn-bg {
-    transform: scale(0.98);
+  .mobile-toc-btn:hover .mobile-toc-btn-bg,
+  .mobile-toc-btn:focus-visible .mobile-toc-btn-bg {
+    border-color: rgba(255, 255, 255, 0.35);
   }
 
   .mobile-toc-btn-content {
@@ -1130,62 +1074,6 @@ export const prerender = true;
     opacity: 0.9;
   }
 
-  .mobile-toc-btn-glow {
-    position: absolute;
-    inset: -2px;
-    background: linear-gradient(135deg, rgba(0, 255, 255, 0.3), rgba(255, 0, 255, 0.3), rgba(0, 255, 255, 0.3));
-    background-size: 200% 200%;
-    border-radius: 18px;
-    opacity: 0;
-    z-index: -1;
-    animation: glowRotate 3s linear infinite;
-    transition: opacity 0.3s ease;
-  }
-
-  .mobile-toc-btn:hover .mobile-toc-btn-glow {
-    opacity: 0.6;
-  }
-
-  @keyframes glowRotate {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-  }
-
-  /* Corner accents for mobile button */
-  .mobile-toc-btn-bg::before,
-  .mobile-toc-btn-bg::after {
-    content: '';
-    position: absolute;
-    width: 8px;
-    height: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    transition: all 0.3s ease;
-  }
-
-  .mobile-toc-btn-bg::before {
-    top: 4px;
-    left: 4px;
-    border-right: none;
-    border-bottom: none;
-    border-radius: 4px 0 0 0;
-  }
-
-  .mobile-toc-btn-bg::after {
-    bottom: 4px;
-    right: 4px;
-    border-left: none;
-    border-top: none;
-    border-radius: 0 0 4px 0;
-  }
-
-  .mobile-toc-btn:hover .mobile-toc-btn-bg::before,
-  .mobile-toc-btn:hover .mobile-toc-btn-bg::after {
-    width: 12px;
-    height: 12px;
-    border-color: rgba(255, 255, 255, 0.5);
-  }
-
   /* ===== SCROLL INDICATOR ===== */
   .scroll-indicator {
     opacity: 0;
@@ -1201,15 +1089,6 @@ export const prerender = true;
     }
     50% {
       transform: translateY(8px);
-    }
-  }
-
-  @keyframes floatUpDown {
-    0%, 100% {
-      transform: translateX(-50%) translateY(0);
-    }
-    50% {
-      transform: translateX(-50%) translateY(-5px);
     }
   }
 
@@ -1272,16 +1151,6 @@ export const prerender = true;
        block above: the scene runs live here too, so a finger on the hero dims
        the copy and lifts the scrim exactly as a mouse does on desktop. */
 
-    .card-corner-accent {
-      width: 15px;
-      height: 15px;
-    }
-
-    .blog-card:hover .card-corner-accent {
-      width: 20px;
-      height: 20px;
-    }
-
     .sidebar-container {
       padding: 1rem;
     }
@@ -1329,7 +1198,7 @@ export const prerender = true;
 <script>
   import { onPageReady } from '../scripts/pageReady';
   import { DURATION, EASE } from '../scripts/motion';
-  import { addHeroCharIntro, batchScrollReveal, createPageIntroTimeline, initHeroGlow, bindPointerGlow } from '../scripts/animations';
+  import { addHeroCharIntro, batchScrollReveal, createPageIntroTimeline, initHeroGlow } from '../scripts/animations';
   import { getLenis } from '../scripts/smooth-scroll';
   import { shouldSkipHeavy3D } from '../scripts/heavy3d';
   import { bindHeroTouch } from '../scripts/heroTouch';
@@ -1514,19 +1383,13 @@ export const prerender = true;
       });
     }
 
-    // ===== BLOG CARD GLOW EFFECT =====
     const blogCards = document.querySelectorAll<HTMLElement>('.blog-card');
-
-    blogCards.forEach((card) => {
-      const glowOverlay = card.querySelector<HTMLElement>('.glow-overlay');
-      // Rect cached per hover, writes batched into one frame.
-      if (glowOverlay) bindPointerGlow(card, glowOverlay);
-    });
 
     // ===== SEARCH FUNCTIONALITY =====
     const searchInput = document.getElementById('searchInput') as HTMLInputElement;
     const blogGrid = document.getElementById('blogGrid') as HTMLElement;
     const searchStatus = document.getElementById('searchStatus') as HTMLElement;
+    const startHere = document.getElementById('startHere');
 
     if (searchInput && blogGrid && searchStatus) {
       searchInput.addEventListener('input', () => {
@@ -1534,9 +1397,9 @@ export const prerender = true;
         let matchCount = 0;
 
         blogCards.forEach((card: HTMLElement) => {
-          const titleElement = card.querySelector('h2');
-          const descriptionElement = card.querySelector('p.text-primary\\/80');
-          const tagElements = card.querySelectorAll('.mt-4 span');
+          const titleElement = card.querySelector('.card-title');
+          const descriptionElement = card.querySelector('.card-desc');
+          const tagElements = card.querySelectorAll('.card-tag');
 
           if (!titleElement || !descriptionElement) return;
 
@@ -1557,6 +1420,10 @@ export const prerender = true;
           }
         });
 
+        // The pinned row is a shortcut for browsing; while searching, the
+        // grid is the answer, so get the row out of the way.
+        if (startHere) startHere.hidden = searchTerm !== '';
+
         if (searchTerm !== '') {
           searchStatus.classList.remove('hidden');
           searchStatus.textContent = `Found ${matchCount} article${matchCount !== 1 ? 's' : ''}`;
@@ -1566,26 +1433,28 @@ export const prerender = true;
 
         const emptyStateEl = document.getElementById('emptyState');
         if (matchCount === 0 && searchTerm !== '') {
-          if (!emptyStateEl) {
+          // Built with textContent: the search term is user input.
+          const messageText = `No articles match "${searchTerm}"`;
+          if (emptyStateEl) {
+            const message = emptyStateEl.querySelector('p');
+            if (message) message.textContent = messageText;
+          } else {
             const emptyState = document.createElement('div');
             emptyState.id = 'emptyState';
-            emptyState.className = 'col-span-1 sm:col-span-2 lg:col-span-3 text-center py-12';
-            emptyState.innerHTML = `
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-primary/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <p class="mt-4 text-lg text-primary/70">No articles found matching "${searchTerm}"</p>
-              <button id="clearSearch" class="mt-2 text-primary hover:text-primary/80 underline">Clear search</button>
-            `;
+            emptyState.className = 'col-span-1 md:col-span-2 text-center py-12';
+            const message = document.createElement('p');
+            message.className = 'text-base text-primary/70';
+            message.textContent = messageText;
+            const clear = document.createElement('button');
+            clear.type = 'button';
+            clear.className = 'mt-3 text-sm text-primary/80 underline decoration-white/30 underline-offset-4 hover:text-primary hover:decoration-white/90';
+            clear.textContent = 'Clear search';
+            clear.addEventListener('click', () => {
+              searchInput.value = '';
+              searchInput.dispatchEvent(new Event('input'));
+            });
+            emptyState.append(message, clear);
             blogGrid.appendChild(emptyState);
-
-            const clearButton = document.getElementById('clearSearch');
-            if (clearButton) {
-              clearButton.addEventListener('click', () => {
-                searchInput.value = '';
-                searchInput.dispatchEvent(new Event('input'));
-              });
-            }
           }
         } else if (emptyStateEl) {
           emptyStateEl.remove();

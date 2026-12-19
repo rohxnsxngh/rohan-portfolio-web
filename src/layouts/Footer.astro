@@ -19,7 +19,7 @@ const siteLinks = [
 ];
 ---
 
-<footer class="site-footer footer-reveal w-full py-4 relative z-40" role="contentinfo" aria-label="Site footer" style="opacity: 0; transform: translateY(20px);">
+<footer class="site-footer footer-reveal w-full pt-6 pb-4 relative z-40" role="contentinfo" aria-label="Site footer" style="opacity: 0; transform: translateY(20px);">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
     <nav class="footer-links font-mono" aria-label="Site links">
       {siteLinks.map(({ href, label }) => (
@@ -77,6 +77,24 @@ const siteLinks = [
   </div>
 </footer>
 
+<!-- Without JS nothing runs the intros, and every page parks its hero and
+     section content at opacity 0 (this footer too, inline above) for GSAP to
+     reveal. Same selector list as the layout's .reveal-fallback safety net. -->
+<noscript>
+  <style is:inline>
+    .char, .hero-subtitle, .hero-description, .scroll-indicator,
+    .scroll-indicator-minimal, .section-title, .label-intro, .statement,
+    .cta-section, .profile-section, .intro-section, .story-block,
+    .videos-section, .gallery-section, .artwork-card, .coming-soon-section,
+    .slide-up, .journey-card-wrapper, .experience-card, .research-card,
+    .project-card, .blog-card, .contact-form, .footer-reveal {
+      opacity: 1 !important;
+      transform: none !important;
+      visibility: visible !important;
+    }
+  </style>
+</noscript>
+
 <!-- is:global, prefixed with .site-footer, rather than Astro's scoped styles:
      a scoped rule compiles to `.footer-social[data-astro-cid-…]`, and
      ObfuscatedEmail renders its own <a> without forwarding that attribute,
@@ -84,17 +102,23 @@ const siteLinks = [
      The sizes and alphas used to be phone-only, with desktop left at 9px,
      20%-white copy (about 1.6:1 on black). They now apply everywhere. -->
 <style is:global>
+  /* A thin rule and tracked-caps links: the same label treatment as the
+     About page's glance rows and the home roles line. */
+  .site-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
   .site-footer .footer-links {
     display: flex;
     flex-wrap: wrap;
     column-gap: 1.25rem;
     row-gap: 0.25rem;
     margin-bottom: 0.75rem;
-    font-size: 11px;
-    letter-spacing: 0.08em;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
   }
   .site-footer .footer-link {
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.55);
     text-decoration: none;
     transition: color 0.3s ease;
   }
@@ -135,7 +159,9 @@ const siteLinks = [
   }
 
   @media (min-width: 640px) {
-    .site-footer .footer-links,
+    .site-footer .footer-links {
+      font-size: 0.72rem;
+    }
     .site-footer .footer-copy {
       font-size: 12px;
     }

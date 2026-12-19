@@ -5,9 +5,9 @@
 // without touching this file.
 import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
-import type { CollectionEntry } from "astro:content";
 import { formatContentDate } from "../../scripts/formatDate";
 import { allowedWidths, getImageSize } from "../../utils/imageSize";
+import { isPublished } from "../../utils/published";
 
 // ---- NOW -------------------------------------------------------------------
 // One sentence each, taken from the experience entries' own descriptions.
@@ -90,17 +90,9 @@ const workCards = work.map((entry) => {
 });
 
 // ---- LATEST WRITING --------------------------------------------------------
-// Same rules as src/pages/rss.xml.js: a "draft" or "coming soon" status is out,
-// and so is a stub body. Ties on date (most posts are month-precision) fall
+// isPublished (src/utils/published.ts) is the same test the feed uses: a
+// "draft" or "coming soon" status is out, and so is a stub body. Ties on date (most posts are month-precision) fall
 // back to the title so the order does not depend on filename order.
-const STUB_WORD_FLOOR = 150;
-const isPublished = (entry: CollectionEntry<"blog">) => {
-  const status = String(entry.data.status ?? "").trim().toLowerCase();
-  if (status === "coming soon" || status === "draft") return false;
-  const words = String(entry.body ?? "").split(/\s+/).filter(Boolean).length;
-  return words >= STUB_WORD_FLOOR;
-};
-
 const latestPosts = (await getCollection("blog"))
   .filter(isPublished)
   .sort(

@@ -1,5 +1,6 @@
 ---
-import { formatContentDate } from "../../scripts/formatDate";
+import { isPublished } from "../../utils/published";
+import { formatContentDate, contentDateAttribute } from "../../scripts/formatDate";
 import { Image } from "astro:assets";
 import { getImageSize } from "../../utils/imageSize";
 import { getCollection, getEntry } from 'astro:content';
@@ -28,17 +29,54 @@ if (!project) {
 const { Content } = await project.render();
 const diagrams = diagramsFor('project', project.slug);
 
-const statusColors = {
-  completed: 'bg-green-500/10 text-green-400 border-green-500/30',
-  'in-progress': 'bg-blue-500/10 text-blue-400 border-blue-500/30',
-  'coming-soon': 'bg-purple-500/10 text-purple-400 border-purple-500/30'
+type ProjectStatus = 'completed' | 'in-progress' | 'coming-soon';
+
+const statusText: Record<ProjectStatus, string> = {
+  completed: 'Completed',
+  'in-progress': 'In Progress',
+  'coming-soon': 'Coming Soon'
 };
 
-const statusText: Record<'completed' | 'in-progress' | 'coming-soon', string> = {
-  completed: 'COMPLETED',
-  'in-progress': 'IN PROGRESS',
-  'coming-soon': 'COMING SOON'
-};
+const [allProjects, allResearch, allPosts] = await Promise.all([
+  getCollection('project'),
+  getCollection('research'),
+  getCollection('blog'),
+]);
+
+// Previous / next follow the order of the /project index: featured first,
+// then completed, in progress, coming soon, newest first within each.
+const statusOrder: Record<string, number> = { completed: 0, 'in-progress': 1, 'coming-soon': 2 };
+const orderedProjects = [...allProjects].sort((a, b) => {
+  const featuredCompare = Number(b.data.featured === true) - Number(a.data.featured === true);
+  if (featuredCompare !== 0) return featuredCompare;
+  const statusCompare = (statusOrder[a.data.status] || 0) - (statusOrder[b.data.status] || 0);
+  if (statusCompare !== 0) return statusCompare;
+  return new Date(b.data.date || 0).getTime() - new Date(a.data.date || 0).getTime();
+});
+const position = orderedProjects.findIndex((p) => p.slug === project.slug);
+const prevProject = position > 0 ? orderedProjects[position - 1] : undefined;
+const nextProject = position >= 0 && position < orderedProjects.length - 1 ? orderedProjects[position + 1] : undefined;
+
+// Related work: other projects, research and published posts that share at
+// least one tag, most shared tags first, then newest. Prev / next are left
+// out so the same link is not offered twice.
+const normTag = (tag: string) => tag.trim().toLowerCase();
+const ownTags = new Set(project.data.tags.map(normTag));
+const pagerHrefs = new Set([prevProject, nextProject].filter(Boolean).map((p) => `/project/${p!.slug}`));
+const related = [
+  ...allProjects
+    .filter((e) => e.slug !== project.slug)
+    .map((e) => ({ kind: 'Project', href: `/project/${e.slug}`, title: e.data.title, date: e.data.date, tags: e.data.tags })),
+  ...allResearch.map((e) => ({ kind: 'Research', href: `/research/${e.slug}`, title: e.data.title, date: e.data.date, tags: e.data.tags })),
+  ...allPosts
+    .filter((e) => isPublished(e))
+    .map((e) => ({ kind: 'Writing', href: `/blog/${e.slug}`, title: e.data.title, date: e.data.date, tags: e.data.tags })),
+]
+  .filter((r) => !pagerHrefs.has(r.href))
+  .map((r) => ({ ...r, shared: r.tags.filter((t) => ownTags.has(normTag(t))).length }))
+  .filter((r) => r.shared > 0)
+  .sort((a, b) => b.shared - a.shared || String(b.date).localeCompare(String(a.date)))
+  .slice(0, 4);
 
 // The image field is written three ways across the collections ("@images/x"
 // is a Vite build alias, "images/x" has no leading slash, "/images/x" is
@@ -85,33 +123,33 @@ export const prerender = true;
           <div class="absolute inset-0 tech-grid opacity-10 z-0 pointer-events-none"></div>
 
           <div class="relative z-10">
-            <!-- Breadcrumbs -->
+            <!-- Breadcrumbs. Not daisyUI's .breadcrumbs: that class draws its
+                 own chevron before each item, which doubled the "/" here. -->
             <div class="sm:px-20 px-6 pt-8">
-              <nav class="breadcrumbs mb-8 opacity-0" style="animation: fadeInUp 0.6s ease-out forwards;">
+              <nav class="crumbs opacity-0" aria-label="Breadcrumb" style="animation: fadeInUp 0.6s ease-out forwards;">
                 <ol class="flex items-center gap-2 text-sm font-mono text-primary/50">
                   <li>
                     <a href="/" class="hover:text-primary/80 transition-colors duration-200">
                       Home
                     </a>
                   </li>
-                  <li class="breadcrumb-separator">/</li>
+                  <li class="crumb-separator" aria-hidden="true">/</li>
                   <li>
                     <a href="/project" class="hover:text-primary/80 transition-colors duration-200">
                       Projects
                     </a>
                   </li>
-                  <li class="breadcrumb-separator">/</li>
-                  <li class="text-primary/80 font-semibold truncate max-w-[200px] sm:max-w-none" title={project.data.title}>
+                  <li class="crumb-separator" aria-hidden="true">/</li>
+                  <li class="text-primary/80 font-semibold truncate max-w-[200px] sm:max-w-none" title={project.data.title} aria-current="page">
                     {project.data.title}
                   </li>
                 </ol>
               </nav>
             </div>
 
-            <!-- HERO SECTION - Full Width -->
-            <div class="hero-section sm:px-20 px-6 py-16">
-              <!-- Giant Project Title -->
-              <div class="header-section mb-12">
+            <!-- HERO: the kinetic title, sized to its content -->
+            <div class="hero-section sm:px-20 px-6 pt-10 pb-10">
+              <div class="header-section">
                 <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={project.data.title}>
                   <span class="hero-title-letters" aria-hidden="true">
                     {project.data.title.toUpperCase().split(' ').map((word: string, wordIndex: number) => {
@@ -134,65 +172,61 @@ export const prerender = true;
                 </h1>
                 <div class="accent-line mt-6"></div>
               </div>
+            </div>
 
-              <!-- Project Metadata -->
-              <div class="metadata-section max-w-4xl opacity-0" style="animation: fadeInUp 0.8s ease-out 0.6s forwards;">
-                <!-- Status and Date -->
-                <div class="status-section mb-8 flex items-center gap-4 flex-wrap">
-                  <span class={`status-badge font-mono text-xs px-3 py-1.5 rounded border ${statusColors[project.data.status as 'completed' | 'in-progress' | 'coming-soon']}`}>
-                    {statusText[project.data.status as 'completed' | 'in-progress' | 'coming-soon']}
-                  </span>
-                  <time datetime={project.data.date} class="text-primary/60 font-mono text-sm">
-                    {formatContentDate(project.data.date)}
-                  </time>
-                </div>
+            <!-- AT A GLANCE: summary, status, date, tags and outbound links -->
+            <div class="sm:px-20 px-6 pb-12">
+              <div class="metadata-section article-column opacity-0" style="animation: fadeInUp 0.8s ease-out 0.6s forwards;">
+                <p class="lead">{project.data.description}</p>
 
-                <!-- Links -->
+                <dl class="glance">
+                  <div class="glance-row">
+                    <dt>Status</dt>
+                    <dd>
+                      <span class="status-pill" data-status={project.data.status}>
+                        {statusText[project.data.status as ProjectStatus]}
+                      </span>
+                    </dd>
+                  </div>
+                  {project.data.date && (
+                    <div class="glance-row">
+                      <dt>Date</dt>
+                      <dd>
+                        <time datetime={contentDateAttribute(project.data.date)}>{formatContentDate(project.data.date)}</time>
+                      </dd>
+                    </div>
+                  )}
+                  {project.data.tags.length > 0 && (
+                    <div class="glance-row">
+                      <dt>Tags</dt>
+                      <dd>
+                        <ul class="glance-tags">
+                          {project.data.tags.map((tag: string) => <li>{tag}</li>)}
+                        </ul>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+
                 {(project.data.github || project.data.demo || project.data.kaggle) && (
-                  <div class="links-section mb-8 flex gap-4 flex-wrap">
+                  <div class="intro-actions">
                     {project.data.github && (
-                      <a href={project.data.github} target="_blank" rel="noopener noreferrer"
-                         class="link-button font-mono text-sm text-primary/70 hover:text-primary/90 transition-all duration-200 flex items-center gap-2 group">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                        </svg>
-                        <span class="group-hover:underline underline-offset-4">GitHub</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
+                      <a href={project.data.github} target="_blank" rel="noopener noreferrer" class="intro-action" data-haptic="light">
+                        GitHub <span class="action-arrow" aria-hidden="true">&#8599;</span>
                       </a>
                     )}
                     {project.data.demo && (
-                      <a href={project.data.demo} target="_blank" rel="noopener noreferrer"
-                         class="link-button font-mono text-sm text-primary/70 hover:text-primary/90 transition-all duration-200 flex items-center gap-2 group">
-                        <span class="group-hover:underline underline-offset-4">Live Demo</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
+                      <a href={project.data.demo} target="_blank" rel="noopener noreferrer" class="intro-action" data-haptic="light">
+                        Live Demo <span class="action-arrow" aria-hidden="true">&#8599;</span>
                       </a>
                     )}
                     {project.data.kaggle && (
-                      <a href={project.data.kaggle} target="_blank" rel="noopener noreferrer"
-                         class="link-button font-mono text-sm text-primary/70 hover:text-primary/90 transition-all duration-200 flex items-center gap-2 group">
-                        <span class="group-hover:underline underline-offset-4">Kaggle Challenge</span>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
+                      <a href={project.data.kaggle} target="_blank" rel="noopener noreferrer" class="intro-action" data-haptic="light">
+                        Kaggle Challenge <span class="action-arrow" aria-hidden="true">&#8599;</span>
                       </a>
                     )}
                   </div>
                 )}
-
-                <!-- Tags -->
-                <div class="tags-section">
-                  <div class="flex flex-wrap gap-2">
-                    {project.data.tags.map((tag: string) => (
-                      <span class="tag font-mono text-xs px-3 py-1.5 rounded bg-primary/5 text-primary/70 border border-primary/20 hover:bg-primary/10 hover:border-primary/30 transition-all duration-200">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -203,26 +237,25 @@ export const prerender = true;
                 <h2 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-4">
                   // HOW IT WORKS
                 </h2>
-                <div class="section-divider h-px bg-gradient-to-r from-primary/20 via-primary/10 to-transparent"></div>
+                <div class="section-divider"></div>
                 {diagrams.map((d, i) => <Diagram {...d} index={i + 1} />)}
               </div>
             )}
 
-            <!-- CONTENT SECTION - Full Width Story Format -->
-            <div class="content-section sm:px-20 px-6 py-16">
-              <!-- Section Label -->
-              <div class="section-header mb-12 opacity-0" style="animation: fadeInUp 0.8s ease-out 0.8s forwards;">
+            <!-- CONTENT SECTION -->
+            <div class="content-section sm:px-20 px-6 py-12">
+              <div class="section-header article-column mb-10 opacity-0" style="animation: fadeInUp 0.8s ease-out 0.8s forwards;">
                 <!-- h2, not h3: these labels sit directly under the page h1,
                      so an h3 here skipped a level and left the body's own h2s
                      nested under nothing. -->
                 <h2 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-4">
                   // PROJECT DETAILS
                 </h2>
-                <div class="section-divider h-px bg-gradient-to-r from-primary/20 via-primary/10 to-transparent"></div>
+                <div class="section-divider"></div>
               </div>
 
-              <!-- Markdown Content in Story Block Format -->
-              <article class="project-article">
+              <!-- Prose at a readable measure, left-aligned with the title -->
+              <article class="project-article article-column">
                 <div class="story-content opacity-0" style="animation: fadeInUp 0.8s ease-out 1s forwards;">
                   <MarkdownContent>
                     <Content />
@@ -230,51 +263,75 @@ export const prerender = true;
                 </div>
               </article>
 
-              <!-- Images Section -->
+              <!-- Gallery: each image framed to its own aspect ratio -->
               {project.data.images && (
                 <div class="images-section mt-16 opacity-0" style="animation: fadeInUp 0.8s ease-out 1.2s forwards;">
                   <h2 class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-8">
                     // GALLERY
                   </h2>
-                  <div class="images-grid grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div class="images-grid grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                     {project.data.images.map((image: { src: string; alt: string }) => (
-                      <div class="image-wrapper group relative overflow-hidden rounded-lg">
+                      <figure class="image-wrapper">
                         <Image
                           src={image.src}
                           alt={image.alt}
                           width={getImageSize(image.src).width}
                           height={getImageSize(image.src).height}
                           widths={getImageSize(image.src).widths}
-                          sizes="(max-width: 767px) 100vw, 50vw"
+                          sizes="(max-width: 639px) calc(100vw - 48px), (max-width: 767px) calc(100vw - 160px), calc((100vw - 184px) / 2)"
                           format="webp"
                           quality={76}
                           loading="lazy"
                           decoding="async"
-                          class="w-full h-auto transform group-hover:scale-105 transition-transform duration-500 filter grayscale-[0.3] group-hover:grayscale-0"
+                          class="block w-full h-auto"
                         />
-                        <div class="image-border"></div>
-                      </div>
+                      </figure>
                     ))}
                   </div>
                 </div>
               )}
 
-              <!-- Navigation Section -->
-              <div class="navigation-section mt-20 pt-12 border-t border-primary/10 opacity-0" style="animation: fadeInUp 0.8s ease-out 1.4s forwards;">
-                <div class="flex flex-col sm:flex-row gap-6 items-center justify-between">
-                  <a href="/project" class="nav-button group inline-flex items-center gap-2 font-mono text-sm text-primary/60 hover:text-primary/90 transition-all duration-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:-translate-x-1 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    <span class="group-hover:underline underline-offset-4">Back to All Projects</span>
-                  </a>
+              <!-- Where next: related work by shared tags, then prev / next -->
+              <div class="where-next article-column mt-20">
+                {related.length > 0 && (
+                  <section class="related-section" aria-labelledby="related-heading">
+                    <h2 id="related-heading" class="section-label font-mono text-sm tracking-[0.3em] uppercase text-primary/50 mb-6">
+                      // RELATED
+                    </h2>
+                    <ul class="reading-list">
+                      {related.map((r) => (
+                        <li>
+                          <a href={r.href} class="reading-link">
+                            <span class="reading-kicker">{r.kind}</span>
+                            <span>{r.title}</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-                  <a href="/experience" class="nav-button-secondary inline-flex items-center gap-2 font-mono text-sm text-primary/60 hover:text-primary/90 transition-all duration-300">
-                    <span class="group-hover:underline underline-offset-4">View Experience</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:translate-x-1 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                    </svg>
-                  </a>
+                {(prevProject || nextProject) && (
+                  <nav class="pager" aria-label="More projects">
+                    {prevProject ? (
+                      <a href={`/project/${prevProject.slug}`} class="pager-link" rel="prev">
+                        <span class="pager-kicker"><span class="pager-arrow" aria-hidden="true">&larr;</span> Previous project</span>
+                        <span class="pager-title">{prevProject.data.title}</span>
+                      </a>
+                    ) : <span class="pager-spacer" aria-hidden="true"></span>}
+                    {nextProject ? (
+                      <a href={`/project/${nextProject.slug}`} class="pager-link pager-next" rel="next">
+                        <span class="pager-kicker">Next project <span class="pager-arrow" aria-hidden="true">&rarr;</span></span>
+                        <span class="pager-title">{nextProject.data.title}</span>
+                      </a>
+                    ) : <span class="pager-spacer" aria-hidden="true"></span>}
+                  </nav>
+                )}
+
+                <div class="intro-actions">
+                  <a href="/project" class="intro-action" data-haptic="light">All projects</a>
+                  <a href="/research" class="intro-action" data-haptic="light">Research</a>
+                  <a href="/experience" class="intro-action" data-haptic="light">Experience</a>
                 </div>
               </div>
             </div>
@@ -307,8 +364,12 @@ export const prerender = true;
   }
 
   /* Breadcrumbs */
-  .breadcrumb-separator {
-    @apply text-primary/30;
+  .crumbs {
+    margin-bottom: 0;
+  }
+
+  .crumb-separator {
+    color: rgba(255, 255, 255, 0.3);
   }
 
   /* GIANT HERO TITLE */
@@ -457,9 +518,8 @@ export const prerender = true;
     transform: none;
   }
 
-  /* Hero section spacing */
+  /* Hero: sized to the title it holds, no fixed min-height gap. */
   .hero-section {
-    min-height: 50vh;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -472,6 +532,8 @@ export const prerender = true;
   }
 
   .section-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.12);
     opacity: 0;
     transform: scaleX(0);
     transform-origin: left center;
@@ -486,118 +548,245 @@ export const prerender = true;
     }
   }
 
-  /* Story Content - Full Width with Better Typography */
+  /* One readable column, left-aligned with the title and breadcrumbs. */
+  .article-column {
+    max-width: 52rem;
+  }
+
   .story-content {
     padding: 0;
-    max-width: 100%;
   }
 
-  /* Enhance markdown content to match about page */
-  .story-content :global(h2) {
-    font-family: inherit;
-    font-size: clamp(1.5rem, 3vw, 2rem);
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.95);
-    margin-top: 3rem;
-    margin-bottom: 1.5rem;
-    padding-left: 2rem;
-    border-left: 2px solid rgba(255, 255, 255, 0.2);
-    transition: border-color 0.4s ease;
+  /* Prose comes from the shared MarkdownContent renderer (one heading style,
+     one text measure, same as blog and experience). The only change here is
+     alignment: this page's title, metadata and section header sit flush left
+     in .article-column, so the text column starts on that same edge instead
+     of being centred. */
+  .story-content :global(.markdown-content),
+  .story-content :global(.markdown-content > *) {
+    margin-left: 0;
   }
 
-  /* Hover changes only the rule colour, never padding, so the heading
-     does not shift or re-wrap while someone is reading it. */
-  .story-content :global(h2:hover) {
-    border-left-color: rgba(255, 255, 255, 0.5);
-  }
-
-  .story-content :global(h3) {
-    font-family: inherit;
-    font-size: clamp(1.125rem, 2.5vw, 1.5rem);
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
-    margin-top: 2.5rem;
-    margin-bottom: 1rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    opacity: 0.8;
-  }
-
-  .story-content :global(p) {
-    font-size: clamp(1rem, 2vw, 1.125rem);
-    line-height: 1.8;
-    color: rgba(255, 255, 255, 0.75);
-    margin-bottom: 1.5rem;
-  }
-
-  .story-content :global(strong) {
-    color: rgba(255, 255, 255, 0.95);
-    font-weight: 600;
-  }
-
-  .story-content :global(ul) {
-    padding-left: 2rem;
-    margin: 1.5rem 0;
-  }
-
-  .story-content :global(li) {
-    margin-bottom: 0.75rem;
-    color: rgba(255, 255, 255, 0.75);
-    font-size: clamp(0.9375rem, 2vw, 1.0625rem);
-    line-height: 1.7;
-  }
-
-  .story-content :global(li::marker) {
-    color: rgba(100, 200, 255, 0.6);
-  }
-
-  /* Image Gallery Styling */
+  /* Gallery: every image at its own aspect ratio, a hairline frame that
+     brightens on hover. No zoom, lift or filter. */
   .images-section {
     padding-top: 2rem;
   }
 
   .image-wrapper {
-    position: relative;
-    aspect-ratio: 16/9;
+    margin: 0;
     overflow: hidden;
-    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
+    background: #000000;
+    transition: border-color 0.3s ease;
   }
 
   .image-wrapper:hover {
-    transform: translateY(-8px);
+    border-color: rgba(255, 255, 255, 0.35);
   }
 
-  .image-wrapper img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  /* ===== AT A GLANCE (same language as the About intro) ===== */
+  .lead {
+    max-width: 68ch;
+    font-size: clamp(1rem, 1.4vw, 1.2rem);
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.8);
   }
 
-  .image-border {
-    position: absolute;
-    inset: 0;
-    border: 2px solid rgba(255, 255, 255, 0.1);
+  .glance {
+    margin-top: 2rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    max-width: 40rem;
+  }
+
+  .glance-row {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 1rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .glance dt {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+    padding-top: 0.2rem;
+  }
+
+  .glance dd {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .glance-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .glance-tags li {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0.25rem;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+  }
+
+  .status-pill[data-status="in-progress"] {
+    color: rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .status-pill[data-status="in-progress"]::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  .intro-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .intro-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.25rem;
+    padding: 0.6rem 1rem;
+    transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease;
+  }
+
+  .intro-action:hover,
+  .intro-action:focus-visible {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.6);
+    background-color: rgba(255, 255, 255, 0.04);
+  }
+
+  .action-arrow {
+    transition: transform 0.3s ease;
+  }
+
+  .intro-action:hover .action-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  /* ===== WHERE NEXT ===== */
+  .related-section {
+    margin-bottom: 3rem;
+  }
+
+  .reading-list {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .reading-link {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.95rem;
+    transition: color 0.3s ease, border-color 0.3s ease;
+  }
+
+  .reading-link:hover,
+  .reading-link:focus-visible {
+    color: #ffffff;
+    border-bottom-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .reading-kicker {
+    flex: none;
+    width: 6rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 0.5rem;
-    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-    pointer-events: none;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
   }
 
-  .image-wrapper:hover .image-border {
+  .pager-next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .pager-link:hover,
+  .pager-link:focus-visible {
     border-color: rgba(255, 255, 255, 0.4);
-    transform: scale(1.02);
-    box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+    background-color: rgba(255, 255, 255, 0.03);
   }
 
-  /* Navigation Buttons */
-  .nav-button,
-  .nav-button-secondary {
-    text-decoration: none;
-    transition: all 0.3s ease;
+  .pager-kicker {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
   }
 
-  .nav-button:hover,
-  .nav-button-secondary:hover {
-    text-decoration-color: rgba(255, 255, 255, 0.6);
+  .pager-arrow {
+    display: inline-block;
+    transition: transform 0.3s ease;
+  }
+
+  .pager-link:hover .pager-arrow {
+    transform: translateX(-3px);
+  }
+
+  .pager-next:hover .pager-arrow {
+    transform: translateX(3px);
+  }
+
+  .pager-title {
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.85);
   }
 
   /* Mobile responsive adjustments */
@@ -611,12 +800,6 @@ export const prerender = true;
     .hero-title {
       font-size: clamp(2rem, 12vw, 8rem);
     }
-
-    .hero-section {
-      min-height: 40vh;
-      padding-top: 3rem;
-      padding-bottom: 3rem;
-    }
   }
 
   @media (max-width: 640px) {
@@ -628,45 +811,17 @@ export const prerender = true;
       font-size: clamp(1.5rem, 9vw, 4rem);
     }
 
-    .hero-section {
-      min-height: 35vh;
-      padding-top: 2rem;
-      padding-bottom: 2rem;
+    .glance-row {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
     }
 
-    .tags-section .tag {
-      font-size: 0.65rem;
-      padding: 0.25rem 0.5rem;
+    .pager {
+      grid-template-columns: 1fr;
     }
 
-    /* Mobile story content adjustments */
-    .story-content :global(h2) {
-      font-size: 1.25rem;
-      padding-left: 1rem;
-      margin-top: 2rem;
-    }
-
-    .story-content :global(h3) {
-      font-size: 1rem;
-      margin-top: 2rem;
-    }
-
-    .story-content :global(p) {
-      font-size: 0.9375rem;
-      line-height: 1.7;
-    }
-
-    .story-content :global(ul) {
-      padding-left: 1.5rem;
-    }
-
-    .story-content :global(li) {
-      font-size: 0.875rem;
-    }
-
-    .navigation-section {
-      flex-direction: column;
-      gap: 1rem;
+    .pager-spacer {
+      display: none;
     }
 
     .images-grid {

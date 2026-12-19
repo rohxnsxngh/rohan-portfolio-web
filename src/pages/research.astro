@@ -1,5 +1,5 @@
 ---
-import { formatContentDate } from "../scripts/formatDate";
+import { formatContentDate, contentDateAttribute } from "../scripts/formatDate";
 import { getCollection } from "astro:content";
 import Layout from "../layouts/Layout.astro";
 import Navbar from "../layouts/Navigation.astro";
@@ -43,14 +43,7 @@ const sortedResearch = [...validResearch].sort((a, b) => {
   return statusCompare;
 });
 
-// Status colors and text
-const statusColors = {
-  completed: "bg-green-500/10 text-green-400",
-  "in-progress": "bg-blue-500/10 text-blue-400",
-  "coming-soon": "bg-purple-500/10 text-purple-400",
-};
-
-const statusText = {
+const statusText: Record<string, string> = {
   completed: "Completed",
   "in-progress": "In Progress",
   "coming-soon": "Coming Soon",
@@ -66,7 +59,7 @@ export const prerender = true;
     <div class="flex-grow">
       <Navbar>
         <!-- HERO SECTION WITH PARTICLE EFFECT -->
-        <div class="hero-section relative min-h-screen bg-secondary flex items-center justify-center overflow-hidden" id="hero-section">
+        <div class="hero-section relative min-h-[78vh] bg-secondary flex items-center justify-center overflow-hidden" id="hero-section">
           <!-- Particle background with large distortion effect -->
           <ArtParticleViewer mouseRadius={6.0} />
 
@@ -97,120 +90,87 @@ export const prerender = true;
           </div>
         </div>
 
-        <div class="relative overflow-hidden">
-          <!-- Tech grid overlay -->
-          <div class="absolute inset-0 tech-grid opacity-10 z-0 pointer-events-none"></div>
-
-          <div class="relative z-10 sm:px-20 px-6 py-12">
-            <!-- Section header -->
-            <div class="header-section mb-12">
-              <h2 class="section-title font-mono font-bold text-2xl sm:text-3xl text-primary/90 mb-4">
-                Research Projects
-              </h2>
-              <div class="accent-line"></div>
+        <div class="relative">
+          <div class="relative z-10 sm:px-20 px-6 py-16">
+            <div class="index-bar">
+              <h2 class="index-label">Research Projects</h2>
+              <span class="index-count">{sortedResearch.length} {sortedResearch.length === 1 ? "entry" : "entries"}</span>
             </div>
 
-      <!-- Grid layout matching blog page -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8" id="researchGrid">
-        {sortedResearch.length > 0 ? (
-          sortedResearch.map((research) => {
-            try {
-              // Default values for missing data
-              const title = research.data?.title || "Untitled Research";
-              const description = research.data?.description || "No description available";
-              const status = research.data?.status || "completed";
-              const date = research.data?.date || new Date().toISOString();
-              const tags = Array.isArray(research.data?.tags) ? research.data.tags : [];
-              const github = research.data?.github || "";
-              const paper = research.data?.paper || "";
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="researchGrid">
+              {sortedResearch.length > 0 ? (
+                sortedResearch.map((research) => {
+                  try {
+                    // Default values for missing data
+                    const title = research.data?.title || "Untitled Research";
+                    const description = research.data?.description || "No description available";
+                    const status = research.data?.status || "completed";
+                    const date = research.data?.date || "";
+                    const tags: string[] = Array.isArray(research.data?.tags) ? research.data.tags : [];
+                    const github = research.data?.github || "";
+                    const paper = research.data?.paper || "";
+                    const statusDisplay = statusText[status] || "Unknown";
 
-              // Use default color if status is not recognized
-              //@ts-ignore
-              const statusColor = statusColors[status] || "bg-gray-500/10 text-gray-400";
-
-              //@ts-ignore
-              const statusDisplay = statusText[status] || "Unknown";
-
-              return (
-                <!-- A div with one link stretched over it, not an <a> wrapper: the
-                     GitHub / Read Paper links inside would be an <a> in an <a>,
-                     which the HTML parser splits into a second, empty card. -->
-                <div class="group h-full relative research-card">
-                  <a href={`/research/${research.slug}`} class="card-link" aria-label={title} data-haptic="light"></a>
-                  <!-- Corner accent marks -->
-                  <div class="card-corner-accent card-corner-tl"></div>
-                  <div class="card-corner-accent card-corner-tr"></div>
-                  <div class="card-corner-accent card-corner-bl"></div>
-                  <div class="card-corner-accent card-corner-br"></div>
-
-                  <!-- Animated gradient border -->
-                  <div class="card-gradient-border"></div>
-
-                  <!-- Grid overlay -->
-                  <div class="card-grid-overlay"></div>
-
-                  <!-- Glow overlay that follows mouse -->
-                  <div class="glow-overlay"></div>
-
-                  <div class="card-content pointer-events-none p-6 border border-accent/20 rounded-xl bg-secondary group-hover:bg-accent/5 transition-all duration-300 transform group-hover:-translate-y-1 group-hover:shadow-xl h-full flex flex-col relative z-10">
-                    <div class="flex flex-col h-full">
-                      <div class="flex justify-between items-start mb-3">
-                        <h2 class="text-xl font-bold group-hover:text-primary/90 transition-colors">{title}</h2>
-                        <span class={`px-2 py-0.5 ml-2 rounded-full text-xs whitespace-nowrap flex-shrink-0 ${statusColor}`}>
-                          {statusDisplay}
-                        </span>
-                      </div>
-                      <p class="text-sm text-primary/60 mb-4">
-                        {formatContentDate(date)}
-                      </p>
-                      <p class="text-primary/80 flex-grow line-clamp-3">{description}</p>
-                      <div class="mt-4 flex flex-wrap gap-2">
-                        {tags.map((tag: unknown) => (
-                          <span class="px-3 py-1 text-xs rounded-full bg-accent/10 text-primary/70">{tag}</span>
-                        ))}
-                      </div>
-                      {(github || paper) && (
-                        <div class="mt-4 pt-4 border-t border-accent/20 flex gap-4">
-                          {github && (
-                            <a
-                              href={github}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class="pointer-events-auto text-sm text-primary/80 hover:text-primary transition-colors"
-                            >
-                              GitHub →
-                            </a>
+                    return (
+                      <!-- Same card as /project: the title link is stretched over
+                           the card by its ::after, so GitHub / paper links stay
+                           separate targets instead of an <a> nested in an <a>. -->
+                      <article class="research-card work-card" data-cursor-label="Read">
+                        <div class="card-body">
+                          <div class="card-meta">
+                            <time datetime={contentDateAttribute(date)}>{formatContentDate(date)}</time>
+                            <span class="status-pill" data-status={status}>{statusDisplay}</span>
+                          </div>
+                          <h3 class="card-title">
+                            <a href={`/research/${research.slug}`} class="card-title-link" data-haptic="light">{title}</a>
+                          </h3>
+                          <p class="card-desc line-clamp-3">{description}</p>
+                          {tags.length > 0 && (
+                            <ul class="card-tags" aria-label="Tags">
+                              {tags.slice(0, 3).map((tag) => (
+                                <li>{tag}</li>
+                              ))}
+                              {tags.length > 3 && <li class="card-tags-more">+{tags.length - 3}</li>}
+                            </ul>
                           )}
-                          {paper && (
-                            <a
-                              href={paper}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class="pointer-events-auto text-sm text-primary/80 hover:text-primary transition-colors"
-                            >
-                              Read Paper →
-                            </a>
+                          {(github || paper) && (
+                            <div class="card-links">
+                              {github && (
+                                <a href={github} target="_blank" rel="noopener noreferrer" class="card-ext">
+                                  GitHub <span aria-hidden="true">&#8599;</span>
+                                </a>
+                              )}
+                              {paper && (
+                                <a href={paper} target="_blank" rel="noopener noreferrer" class="card-ext">
+                                  Read Paper <span aria-hidden="true">&#8599;</span>
+                                </a>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  </div>
+                      </article>
+                    );
+                  } catch {
+                    return (
+                      <div class="work-card p-6 text-white/80">
+                        Error rendering research item
+                      </div>
+                    );
+                  }
+                })
+              ) : (
+                <div class="col-span-3 text-center py-8 work-card">
+                  <p class="text-white/80">No research found. Check your content collection.</p>
                 </div>
-              );
-            } catch {
-              return (
-                <div class="bg-red-500/20 p-4 rounded-xl text-white">
-                  Error rendering research item
-                </div>
-              );
-            }
-          })
-        ) : (
-          <div class="col-span-3 text-center py-8 bg-base-200/30 rounded-xl">
-            <p class="text-white/80">No research found. Check your content collection.</p>
-          </div>
-        )}
-      </div>
+              )}
+            </div>
+
+            <!-- Next steps: the index leads on instead of ending at the last card -->
+            <nav class="next-steps" aria-label="More work">
+              <a href="/project" class="next-link"><span class="next-kicker">Projects</span>Things I have built</a>
+              <a href="/blog" class="next-link"><span class="next-kicker">Writing</span>Notes on the work behind it</a>
+              <a href="/about" class="next-link"><span class="next-kicker">About</span>Background and current roles</a>
+            </nav>
           </div>
         </div>
       </Navbar>
@@ -220,16 +180,6 @@ export const prerender = true;
 </Layout>
 
 <style>
-  /* Tech grid background. Static on purpose: the old 60s background-position
-     pan moved 1.7px/s, invisible at 10% opacity over 3% lines, but it forced a
-     repaint of a section-sized layer every frame for the life of the page. */
-  .tech-grid {
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 100px 100px;
-  }
-
   /* HERO SECTION */
   .hero-section {
     position: relative;
@@ -287,19 +237,37 @@ export const prerender = true;
       0 4px 20px rgba(0, 0, 0, 0.85);
   }
 
-  /* Section title */
-  .section-title {
-    opacity: 0;
+  /* ===== RESEARCH CARDS =====
+     Monochrome bordered card shared with /project: a 1px line that
+     brightens on hover or keyboard focus, two quiet corner ticks, and
+     nothing that moves or reflows. */
+
+  .index-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  /* Accent line */
-  .accent-line {
-    height: 3px;
-    width: 0;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.8), transparent);
+  .index-label,
+  .index-count {
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 400;
   }
 
-  /* Add Tailwind's line-clamp utility if not available in your Tailwind setup */
+  .index-label {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .index-count {
+    color: rgba(255, 255, 255, 0.4);
+  }
+
   .line-clamp-3 {
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -307,210 +275,227 @@ export const prerender = true;
     overflow: hidden;
   }
 
-  /* Border animation styles */
-  .research-card {
-    transition: transform 0.3s ease-out;
+  .work-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #000000;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.5rem;
     overflow: hidden;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
   }
 
-  .research-card:hover {
-    transform: translateY(-4px);
+  /* Corner ticks: top-left and bottom-right, brightening with the border. */
+  .work-card::before,
+  .work-card::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 0 solid rgba(255, 255, 255, 0.35);
+    pointer-events: none;
+    z-index: 2;
+    transition: border-color 0.3s ease;
   }
 
-  /* Covers the whole card so it stays one click target. It sits under every
-     other layer: the decoration and .card-content ignore the pointer, so
-     clicks fall through to it, except on the GitHub and paper links, which
-     opt back in with pointer-events-auto. */
-  .card-link {
+  .work-card::before {
+    top: 6px;
+    left: 6px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+
+  .work-card::after {
+    right: 6px;
+    bottom: 6px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+  }
+
+  .work-card:hover,
+  .work-card:focus-within {
+    border-color: rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.02);
+  }
+
+  .work-card:hover::before,
+  .work-card:hover::after,
+  .work-card:focus-within::before,
+  .work-card:focus-within::after {
+    border-color: rgba(255, 255, 255, 0.8);
+  }
+
+  /* The ring goes on the card, where the stretched link actually is. */
+  .work-card:has(.card-title-link:focus-visible) {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+  }
+
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  .status-pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+  }
+
+  /* Live work reads brighter and carries a dot; still monochrome. */
+  .status-pill[data-status="in-progress"] {
+    color: rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .status-pill[data-status="in-progress"]::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+
+  .card-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #ffffff;
+    margin-bottom: 0.6rem;
+  }
+
+  .card-title-link {
+    color: inherit;
+  }
+
+  .card-title-link::after {
+    content: '';
     position: absolute;
     inset: 0;
     z-index: 1;
-    border-radius: 0.75rem;
   }
 
-  .card-link:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.6);
-    outline-offset: 2px;
+  .card-title-link:focus-visible {
+    outline: none;
+    box-shadow: none;
   }
 
-  /* Corner accent marks */
-  .card-corner-accent {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border: 2px solid rgba(255, 255, 255, 0.4);
-    z-index: 15;
-    pointer-events: none;
-    transition: all 0.3s ease;
-    opacity: 1;
+  /* DaisyUI's .card-body :where(p) sets flex-grow: 1, which stretches the
+     box past the 3-line clamp. Pin it to its content height. */
+  .card-desc {
+    flex-grow: 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.7);
   }
 
-  .card-corner-tl {
-    top: -1px;
-    left: -1px;
-    border-right: none;
-    border-bottom: none;
-    border-radius: 12px 0 0 0;
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: auto;
+    padding-top: 1.1rem;
   }
 
-  .card-corner-tr {
-    top: -1px;
-    right: -1px;
-    border-left: none;
-    border-bottom: none;
-    border-radius: 0 12px 0 0;
+  .card-tags li {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.25rem;
+    padding: 0.2rem 0.5rem;
   }
 
-  .card-corner-bl {
-    bottom: -1px;
-    left: -1px;
-    border-right: none;
-    border-top: none;
-    border-radius: 0 0 0 12px;
+  .card-tags .card-tags-more {
+    color: rgba(255, 255, 255, 0.4);
+    border-style: dashed;
   }
 
-  .card-corner-br {
-    bottom: -1px;
-    right: -1px;
-    border-left: none;
-    border-top: none;
-    border-radius: 0 0 12px 0;
+  /* Above the stretched title link so each stays its own target. */
+  .card-links {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
   }
 
-  .research-card:hover .card-corner-accent {
-    width: 30px;
-    height: 30px;
-    border-color: rgba(255, 255, 255, 0.8);
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5));
+  .card-ext {
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.75);
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.2);
+    text-underline-offset: 4px;
+    transition: color 0.3s ease, text-decoration-color 0.3s ease;
   }
 
-  /* Gradient border. Static here; the sweep lives under (hover: hover) below. */
-  .card-gradient-border {
-    position: absolute;
-    inset: -2px;
-    border-radius: 0.75rem;
-    padding: 2px;
-    background: linear-gradient(
-      45deg,
-      transparent,
-      rgba(0, 255, 255, 0.3),
-      transparent,
-      rgba(255, 0, 255, 0.3),
-      transparent
-    );
-    background-size: 200% 200%;
-    background-position: 0% 50%;
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0.6;
-    pointer-events: none;
-    z-index: 5;
+  .card-ext:hover,
+  .card-ext:focus-visible {
+    color: #ffffff;
+    text-decoration-color: rgba(255, 255, 255, 0.8);
   }
 
-  /* The border sweep exists for a pointer that can hover. A phone never
-     holds that state (a tap on the card navigates), so on touch the border
-     rests on its first keyframe and the compositor gets to idle instead of
-     running its infinite background-position animations. */
-  @media (hover: hover) {
-    .card-gradient-border {
-      animation: borderGlow 4s linear infinite;
-    }
-
-    @keyframes borderGlow {
-      0%, 100% {
-        background-position: 0% 50%;
-      }
-      50% {
-        background-position: 100% 50%;
-      }
-    }
-
-    .research-card:hover .card-gradient-border {
-      opacity: 1;
-      animation-duration: 2s;
-    }
+  /* Next steps under the grid, in the About page's reading-list style. */
+  .next-steps {
+    margin-top: 4rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    max-width: 52rem;
   }
 
-  /* Grid overlay */
-  .card-grid-overlay {
-    position: absolute;
-    inset: 0;
-    border-radius: 0.75rem;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 20px 20px;
-    pointer-events: none;
-    z-index: 11;
-    opacity: 0;
-    transition: opacity 0.3s ease;
+  .next-link {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.95rem;
+    transition: color 0.3s ease, border-color 0.3s ease;
   }
 
-  .research-card:hover .card-grid-overlay {
-    opacity: 1;
+  .next-link:hover,
+  .next-link:focus-visible {
+    color: #ffffff;
+    border-bottom-color: rgba(255, 255, 255, 0.35);
   }
 
-  /* Mouse-following glow effect. No will-change: it pinned a card-sized
-     screen-blended layer per card even while the overlay sat at opacity 0. */
-  .glow-overlay {
-    position: absolute;
-    inset: 0;
-    border-radius: 0.75rem;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    z-index: 50;
-    background: radial-gradient(
-      600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-      rgba(255, 102, 0, 0.2),
-      rgba(255, 170, 68, 0.15),
-      rgba(255, 68, 68, 0.08),
-      transparent 40%
-    );
-    mix-blend-mode: screen;
-  }
-
-  .research-card:hover .glow-overlay {
-    opacity: 1;
-  }
-
-  /* Without hover the overlay divs have nothing to reveal; take the empty
-     elements out of layout so they cannot influence the card. */
-  @media (hover: none) {
-    .card-grid-overlay,
-    .glow-overlay {
-      display: none;
-    }
-  }
-
-  /* Enhanced card content hover with cyan/magenta glow */
-  .card-content {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px rgba(0, 0, 0, 0.5);
-  }
-
-  .research-card:hover .card-content {
-    border-color: rgba(255, 255, 255, 0.3);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      0 20px 40px rgba(0, 0, 0, 0.6),
-      0 0 40px rgba(0, 255, 255, 0.1),
-      0 0 80px rgba(255, 0, 255, 0.1);
-  }
-
-  /* Responsive corner accents for smaller screens */
-  @media (max-width: 640px) {
-    .card-corner-accent {
-      width: 15px;
-      height: 15px;
-    }
-
-    .research-card:hover .card-corner-accent {
-      width: 20px;
-      height: 20px;
-    }
+  .next-kicker {
+    flex: none;
+    width: 7rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.4);
   }
 
   /* Responsive */
@@ -540,7 +525,7 @@ export const prerender = true;
 <script>
   import { onPageReady } from '../scripts/pageReady';
 import { DURATION, EASE } from '../scripts/motion';
-import { addHeroCharIntro, animateLineExpand, batchScrollReveal, scrollReveal, createPageIntroTimeline } from '../scripts/animations';
+import { addHeroCharIntro, batchScrollReveal, createPageIntroTimeline } from '../scripts/animations';
 import { initKineticText } from '../scripts/kinetic-text';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -573,7 +558,6 @@ onPageReady(() => {
       // Skipped on client-side navigations — the header is being morphed
       // between routes by the shared page-title view transition instead.
       addHeroCharIntro(tl, document.querySelectorAll('.hero-title .char'), 0);
-      tl.add(() => animateLineExpand('.accent-line'), 0.3);
       tl.to('.hero-subtitle', { opacity: 1, y: 0, duration: DURATION.page, ease: EASE.enter }, 0.35);
       tl.to('.hero-description', { opacity: 1, y: 0, duration: DURATION.page, ease: EASE.enter }, 0.45);
       tl.to('.scroll-indicator', { opacity: 1, duration: DURATION.page, ease: EASE.enter }, 0.6);
@@ -619,7 +603,6 @@ onPageReady(() => {
       });
     }
 
-    scrollReveal('.section-title');
     batchScrollReveal('.research-card');
 
     kineticCleanup = initKineticText('.hero-title');
@@ -698,28 +681,5 @@ onPageReady(() => {
       document.dispatchEvent(new CustomEvent('researchMouseLeave'));
     });
   }
-
-  // ===== RESEARCH CARDS GLOW EFFECT =====
-  const researchCards = document.querySelectorAll('.research-card');
-
-  researchCards.forEach((card) => {
-    const glowOverlay = card.querySelector<HTMLElement>('.glow-overlay');
-    if (!glowOverlay) return;
-
-    card.addEventListener('mousemove', (e) => {
-      const mouseEvent = e as MouseEvent;
-      const rect = card.getBoundingClientRect();
-      const x = ((mouseEvent.clientX - rect.left) / rect.width) * 100;
-      const y = ((mouseEvent.clientY - rect.top) / rect.height) * 100;
-
-      glowOverlay.style.setProperty('--mouse-x', `${x}%`);
-      glowOverlay.style.setProperty('--mouse-y', `${y}%`);
-    });
-
-    card.addEventListener('mouseleave', () => {
-      glowOverlay.style.setProperty('--mouse-x', '50%');
-      glowOverlay.style.setProperty('--mouse-y', '50%');
-    });
-  });
 });
 </script>
