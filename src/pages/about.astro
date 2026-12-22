@@ -1074,13 +1074,14 @@ export const prerender = true;
     // hero model gate, so the two cannot drift.
     if (heavy3DSkipReason() === 'data') return;
 
-    // Same expression as the desktop <source media> above, so the device
-    // that buffers up front is the one that got the higher-bitrate file. An iPad is
-    // over 767px but has no hover, and is treated like a phone here.
+    // Same expression as the desktop <source media> above. An iPad is over
+    // 767px but has no hover, and is treated like a phone here.
+    // Desktop used to flip both clips to preload="auto" on page load, which
+    // made Chrome pull both files in full whether or not they were ever
+    // watched, and hold the data on the site's single HTTP/2 connection.
+    // Route switches then waited 10-25 s behind it. play() below starts each
+    // download on its own once the clip is actually on screen.
     const isDesktop = window.matchMedia('(min-width: 768px) and (hover: hover)').matches;
-    if (isDesktop) {
-      videos.forEach((video) => { video.preload = 'auto'; });
-    }
 
     // Phones wait for a quarter of the wrapper: enough that the clip is
     // actually being looked at, so a fast scroll past the section does not

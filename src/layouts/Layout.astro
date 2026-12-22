@@ -795,6 +795,22 @@ const documentTitle =
           });
 
           destroySmoothScroll();
+
+          // Cancel the outgoing page's video downloads. A <video> that has
+          // buffered keeps its HTTP/2 stream open after the swap removes it,
+          // and Chrome holds that data unread. Every request to this origin
+          // shares the one connection, so the next page's HTML, the robot
+          // model and analytics queued behind it for 10-25 s (seen live
+          // leaving /about/). Emptying the element and calling load() aborts
+          // the fetch now instead of whenever the element is collected.
+          document.querySelectorAll('video').forEach((video) => {
+            try {
+              video.pause();
+              video.querySelectorAll('source').forEach((s) => s.remove());
+              video.removeAttribute('src');
+              video.load();
+            } catch {}
+          });
         });
 
         // Init on every page load (initial + View Transition navigations).

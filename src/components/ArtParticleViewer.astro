@@ -193,6 +193,13 @@ const {
     );
     camera.position.z = 20;
 
+    // A previous instance whose cleanup ran (context restore, a second init
+    // for the same page view) leaves nothing behind now, but clear any
+    // canvas still here so a dead one can never sit on top of the live one.
+    // Stacked, the dead canvas showed as a flat grey panel over the hero and
+    // pushed the live one below the clipped container.
+    container.querySelectorAll('canvas').forEach((c) => c.remove());
+
     const renderer = new THREE.WebGLRenderer({
       antialias: !lowPower,
       powerPreference: "high-performance",
@@ -571,6 +578,7 @@ const {
       if (renderer.getContext()) {
         renderer.forceContextLoss();
       }
+      renderer.domElement.remove();
       geometry.dispose();
       material.dispose();
     };
