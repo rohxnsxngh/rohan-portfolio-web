@@ -813,6 +813,29 @@ const documentTitle =
           });
         });
 
+        // Markdown videos marked data-autoplay (rehypeLazyAutoplayVideos):
+        // download and play only while on screen, pause when off it. One
+        // observer per page view, dropped on swap with the elements it holds.
+        let videoObserver: IntersectionObserver | null = null;
+        const startLazyVideos = () => {
+          videoObserver?.disconnect();
+          videoObserver = null;
+          const vids = document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]');
+          if (!vids.length) return;
+          if (!('IntersectionObserver' in window)) { vids.forEach((v) => v.play().catch(() => {})); return; }
+          videoObserver = new IntersectionObserver((entries) => {
+            entries.forEach((e) => {
+              const v = e.target as HTMLVideoElement;
+              if (e.isIntersecting) v.play().catch(() => {});
+              else if (!v.paused) v.pause();
+            });
+          }, { rootMargin: '200px 0px' });
+          vids.forEach((v) => videoObserver!.observe(v));
+        };
+        document.addEventListener('astro:page-load', startLazyVideos);
+        if ((window as any).__astroPageLoaded) startLazyVideos();
+        document.addEventListener('astro:before-swap', () => { videoObserver?.disconnect(); videoObserver = null; });
+
         // Init on every page load (initial + View Transition navigations).
         // Each init runs independently — a throw in one (e.g. smooth-scroll)
         // must not prevent scrollReveal from running and revealing the footer,

@@ -3,6 +3,7 @@ import vercel from "@astrojs/vercel/serverless";
 import tailwind from "@astrojs/tailwind";
 import sitemap from "@astrojs/sitemap";
 import rehypeMarkdownImageSizes, { remarkPublicMarkdownImages } from "./src/plugins/rehypeMarkdownImageSizes.mjs";
+import rehypeLazyAutoplayVideos from "./src/plugins/rehypeLazyAutoplayVideos.mjs";
 
 // https://astro.build/config
 export default defineConfig({
@@ -32,7 +33,7 @@ export default defineConfig({
     // optimizer with widths/sizes/quality set here, rather than copied into
     // _astro/ by astro:assets. See the plugin header.
     remarkPlugins: [remarkPublicMarkdownImages],
-    rehypePlugins: [rehypeMarkdownImageSizes],
+    rehypePlugins: [rehypeMarkdownImageSizes, rehypeLazyAutoplayVideos],
   },
   output: "server",
   adapter: vercel({
