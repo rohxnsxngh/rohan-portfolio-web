@@ -817,16 +817,32 @@ const documentTitle =
         // download and play only while on screen, pause when off it. One
         // observer per page view, dropped on swap with the elements it holds.
         let videoObserver: IntersectionObserver | null = null;
+        let posterObserver: IntersectionObserver | null = null;
+        const stopLazyVideos = () => {
+          videoObserver?.disconnect(); videoObserver = null;
+          posterObserver?.disconnect(); posterObserver = null;
+        };
         const startLazyVideos = () => {
-          videoObserver?.disconnect();
-          videoObserver = null;
+          stopLazyVideos();
           const vids = document.querySelectorAll<HTMLVideoElement>('video[data-autoplay]');
           if (!vids.length) return;
-          if (!('IntersectionObserver' in window)) { vids.forEach((v) => v.play().catch(() => {})); return; }
+          const showPoster = (v: HTMLVideoElement) => {
+            if (v.dataset.poster) { v.poster = v.dataset.poster; delete v.dataset.poster; }
+          };
+          if (!('IntersectionObserver' in window)) { vids.forEach((v) => { showPoster(v); v.play().catch(() => {}); }); return; }
+          // Posters load a screen and a half early so they're in place first.
+          posterObserver = new IntersectionObserver((entries) => {
+            entries.forEach((e) => {
+              if (!e.isIntersecting) return;
+              showPoster(e.target as HTMLVideoElement);
+              posterObserver?.unobserve(e.target);
+            });
+          }, { rootMargin: '150% 0px' });
+          vids.forEach((v) => { if (v.dataset.poster) posterObserver!.observe(v); });
           videoObserver = new IntersectionObserver((entries) => {
             entries.forEach((e) => {
               const v = e.target as HTMLVideoElement;
-              if (e.isIntersecting) v.play().catch(() => {});
+              if (e.isIntersecting) { showPoster(v); v.play().catch(() => {}); }
               else if (!v.paused) v.pause();
             });
           }, { rootMargin: '200px 0px' });
@@ -834,7 +850,7 @@ const documentTitle =
         };
         document.addEventListener('astro:page-load', startLazyVideos);
         if ((window as any).__astroPageLoaded) startLazyVideos();
-        document.addEventListener('astro:before-swap', () => { videoObserver?.disconnect(); videoObserver = null; });
+        document.addEventListener('astro:before-swap', stopLazyVideos);
 
         // Init on every page load (initial + View Transition navigations).
         // Each init runs independently — a throw in one (e.g. smooth-scroll)

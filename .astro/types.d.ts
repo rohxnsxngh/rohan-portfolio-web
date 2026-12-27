@@ -154,6 +154,13 @@ declare module 'astro:content' {
   collection: "blog";
   data: InferEntrySchema<"blog">
 } & { render(): Render[".md"] };
+"counting-each-fish-once.md": {
+	id: "counting-each-fish-once.md";
+  slug: "counting-each-fish-once";
+  body: string;
+  collection: "blog";
+  data: InferEntrySchema<"blog">
+} & { render(): Render[".md"] };
 "founder-to-venture-partner.md": {
 	id: "founder-to-venture-partner.md";
   slug: "founder-to-venture-partner";
@@ -178,6 +185,13 @@ declare module 'astro:content' {
 "hardware-vs-software-startups.md": {
 	id: "hardware-vs-software-startups.md";
   slug: "hardware-vs-software-startups";
+  body: string;
+  collection: "blog";
+  data: InferEntrySchema<"blog">
+} & { render(): Render[".md"] };
+"harness-not-the-model.md": {
+	id: "harness-not-the-model.md";
+  slug: "harness-not-the-model";
   body: string;
   collection: "blog";
   data: InferEntrySchema<"blog">
@@ -399,6 +413,13 @@ declare module 'astro:content' {
 "mogo-modular-soft-robotics.md": {
 	id: "mogo-modular-soft-robotics.md";
   slug: "mogo-modular-soft-robotics";
+  body: string;
+  collection: "project";
+  data: InferEntrySchema<"project">
+} & { render(): Render[".md"] };
+"octapulse.md": {
+	id: "octapulse.md";
+  slug: "octapulse";
   body: string;
   collection: "project";
   data: InferEntrySchema<"project">

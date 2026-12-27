@@ -11,19 +11,32 @@
  *
  * This drops `autoplay` and marks the element `data-autoplay`; the observer in
  * Layout.astro plays each one once it scrolls into view and pauses it when it
- * leaves. Authoring is unchanged. Handles both parsed elements and raw HTML
+ * leaves. Posters after the first video move to `data-poster` too (the ten
+ * teaching posters were ~760 KB fetched up front); Layout.astro restores each
+ * one shortly before it scrolls into view. Authoring is unchanged. Handles both parsed elements and raw HTML
  * nodes, since raw HTML in .md can reach rehype either way.
  */
 export default function rehypeLazyAutoplayVideos() {
   return (tree) => {
+    let seen = 0;
+    const deferPoster = (props) => {
+      if (seen++ === 0 || !props.poster) return;
+      props.dataPoster = props.poster;
+      delete props.poster;
+    };
     const visit = (node) => {
       if (node.type === 'element' && node.tagName === 'video' && node.properties && 'autoPlay' in node.properties) {
         delete node.properties.autoPlay;
         node.properties.dataAutoplay = '';
         if (!node.properties.preload) node.properties.preload = 'none';
+        deferPoster(node.properties);
       } else if (node.type === 'raw' && typeof node.value === 'string' && /<video\b/i.test(node.value)) {
-        node.value = node.value.replace(/<video\b([^>]*)>/gi, (m, attrs) =>
-          /\bautoplay\b/i.test(attrs) ? `<video${attrs.replace(/\s+autoplay\b(="[^"]*")?/i, '')} data-autoplay>` : m);
+        node.value = node.value.replace(/<video\b([^>]*)>/gi, (m, attrs) => {
+          if (!/\bautoplay\b/i.test(attrs)) return m;
+          let a = attrs.replace(/\s+autoplay\b(="[^"]*")?/i, '');
+          if (seen++ > 0) a = a.replace(/\sposter=/i, ' data-poster=');
+          return `<video${a} data-autoplay>`;
+        });
       }
       if (node.children) node.children.forEach(visit);
     };
