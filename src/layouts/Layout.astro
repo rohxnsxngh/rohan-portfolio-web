@@ -118,6 +118,17 @@ const documentTitle =
         );
         mix-blend-mode: screen;
       }
+      /* Cards that belong to a company glow in its colour (--fx-rgb, set
+         inline from src/utils/companyColors.ts). */
+      [style*="--fx-rgb"] > .fx-glow {
+        background: radial-gradient(
+          600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+          rgb(var(--fx-rgb) / 0.22),
+          rgb(var(--fx-rgb) / 0.12),
+          rgb(var(--fx-rgb) / 0.05),
+          transparent 40%
+        );
+      }
       [data-card-fx]:hover > .fx-grid,
       [data-card-fx]:hover > .fx-glow {
         opacity: 1;

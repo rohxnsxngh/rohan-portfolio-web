@@ -1,4 +1,5 @@
 ---
+import { fxStyle } from "../utils/companyColors";
 import { getCollection } from "astro:content";
 import Layout from "../layouts/Layout.astro";
 import Navbar from "../layouts/Navigation.astro";
@@ -133,6 +134,7 @@ export const prerender = true;
                     <a
                       href={`#${j.slug}`}
                       class="journey-card-wrapper" data-card-fx
+                      style={fxStyle(j.slug)}
                       data-haptic="light"
                       data-cursor-label="Explore"
                       data-slug={j.slug}
@@ -159,6 +161,7 @@ export const prerender = true;
                     <article
                       id={experience.slug}
                       class="experience-card" data-card-fx
+                      style={fxStyle(experience.slug)}
                       data-haptic="light"
                       data-cursor-label="Read"
                       data-index={index}
