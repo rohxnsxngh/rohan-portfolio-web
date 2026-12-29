@@ -78,7 +78,7 @@ const experiments = [
               <ul class="experiment-grid">
                 {experiments.map((exp, i) => (
                   <li>
-                    <a href={exp.href} class="group experiment-card" data-haptic="light">
+                    <a href={exp.href} class="group experiment-card" data-card-fx data-haptic="light">
                       <div class="experiment-preview" aria-hidden="true">
                         {exp.preview === "cube" && (
                           <div class="cube-container">

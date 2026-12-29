@@ -423,7 +423,7 @@ export const prerender = true;
               <ul class="start-grid">
                 {startHere.map((article) => (
                   <li>
-                    <a href={`/blog/${article.slug}`} class="start-card group" data-haptic="light">
+                    <a href={`/blog/${article.slug}`} class="start-card group" data-card-fx data-haptic="light">
                       <span class="card-meta">
                         {formatContentDate(article.data.date)} · {formatReadingTime(calculateReadingTime(article.body))}
                       </span>
@@ -451,7 +451,7 @@ export const prerender = true;
             const readingTime = calculateReadingTime(article.body);
 
             return (
-              <a href={`/blog/${article.slug}`} class="blog-card group" data-haptic="light" data-cursor-label="Read">
+              <a href={`/blog/${article.slug}`} class="blog-card group" data-card-fx data-haptic="light" data-cursor-label="Read">
                 <span class="card-meta">
                   {formatContentDate(article.data.date)} · {formatReadingTime(readingTime)}
                   {!isComplete && <span class="card-draft">Coming soon</span>}

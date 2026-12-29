@@ -132,7 +132,7 @@ export const prerender = true;
                   return (
                     <a
                       href={`#${j.slug}`}
-                      class="journey-card-wrapper"
+                      class="journey-card-wrapper" data-card-fx
                       data-haptic="light"
                       data-cursor-label="Explore"
                       data-slug={j.slug}
@@ -158,7 +158,7 @@ export const prerender = true;
                   return (
                     <article
                       id={experience.slug}
-                      class="experience-card"
+                      class="experience-card" data-card-fx
                       data-haptic="light"
                       data-cursor-label="Read"
                       data-index={index}

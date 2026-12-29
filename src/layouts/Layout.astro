@@ -39,13 +39,11 @@ const documentTitle =
   <head>
     <meta charset="UTF-8" />
     <meta name="color-scheme" content="dark" />
-    <!-- RS monogram. The SVG is listed first for browsers that take it; the
-         32px PNG is the fallback for those that do not (Safari ignores SVG
-         rel=icon), and iOS reads the 180px apple-touch-icon for home-screen
-         bookmarks. Replaces the 42 KB 1024px JPEG that was served for a 16px
-         tab icon. -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- The RS logo (public/images/RS.jpg), resized: 32px for tabs, 192px for
+         Android and high-DPI, 180px apple-touch-icon for iOS home screens.
+         The small sizes crop the logo's outer margin so the mark stays legible. -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#000000" />
     <meta
@@ -86,6 +84,44 @@ const documentTitle =
     <ViewTransitions />
 
     <style is:global>
+      /* Card hover: faint grid plus a warm glow that follows the pointer.
+         Mark a card with data-card-fx; the script below adds the two layers
+         on hover-capable devices only, so touch screens get nothing extra. */
+      [data-card-fx] {
+        position: relative;
+        isolation: isolate;
+      }
+      .fx-grid,
+      .fx-glow {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      .fx-grid {
+        z-index: 1;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 20px 20px;
+      }
+      .fx-glow {
+        z-index: 50;
+        background: radial-gradient(
+          600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+          rgba(255, 102, 0, 0.2),
+          rgba(255, 170, 68, 0.15),
+          rgba(255, 68, 68, 0.08),
+          transparent 40%
+        );
+        mix-blend-mode: screen;
+      }
+      [data-card-fx]:hover > .fx-grid,
+      [data-card-fx]:hover > .fx-glow {
+        opacity: 1;
+      }
       /* Two faces for the Regular weight. The full file is declared first
          and has no unicode-range, so it covers everything; the Latin subset
          is declared last with a unicode-range, and because a later matching
@@ -851,6 +887,45 @@ const documentTitle =
         document.addEventListener('astro:page-load', startLazyVideos);
         if ((window as any).__astroPageLoaded) startLazyVideos();
         document.addEventListener('astro:before-swap', stopLazyVideos);
+
+        // Card hover glow (see .fx-glow above). One delegated listener for the
+        // whole site; the overlay spans are added per page view to cards
+        // marked data-card-fx, and only where a real pointer can hover.
+        const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+        const addCardFx = () => {
+          if (!canHover.matches) return;
+          document.querySelectorAll<HTMLElement>('[data-card-fx]').forEach((card) => {
+            if (card.querySelector(':scope > .fx-glow')) return;
+            for (const cls of ['fx-grid', 'fx-glow']) {
+              const layer = document.createElement('span');
+              layer.className = cls;
+              layer.setAttribute('aria-hidden', 'true');
+              card.appendChild(layer);
+            }
+          });
+        };
+        let fxCard: HTMLElement | null = null;
+        let fxX = 0;
+        let fxY = 0;
+        let fxRaf = 0;
+        document.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          fxCard = (e.target as Element | null)?.closest?.<HTMLElement>('[data-card-fx]') ?? null;
+          if (!fxCard) return;
+          fxX = e.clientX;
+          fxY = e.clientY;
+          if (fxRaf) return;
+          fxRaf = requestAnimationFrame(() => {
+            fxRaf = 0;
+            if (!fxCard) return;
+            const r = fxCard.getBoundingClientRect();
+            fxCard.style.setProperty('--mouse-x', `${fxX - r.left}px`);
+            fxCard.style.setProperty('--mouse-y', `${fxY - r.top}px`);
+          });
+        }, { passive: true });
+        document.addEventListener('astro:page-load', addCardFx);
+        if ((window as any).__astroPageLoaded) addCardFx();
+        canHover.addEventListener?.('change', addCardFx);
 
         // Init on every page load (initial + View Transition navigations).
         // Each init runs independently — a throw in one (e.g. smooth-scroll)

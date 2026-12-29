@@ -117,7 +117,7 @@ const latestPosts = (await getCollection("blog"))
         <ul class="grid grid-cols-1 md:grid-cols-3 gap-6" role="list">
           {NOW.map((item) => (
             <li class="home-reveal">
-              <a href={`/experience/${item.slug}/`} class="home-card group h-full p-6 sm:p-7" data-haptic="light">
+              <a href={`/experience/${item.slug}/`} class="home-card group h-full p-6 sm:p-7" data-card-fx data-haptic="light">
                 <span class="font-mono text-xs tracking-[0.2em] uppercase text-primary/60">{item.role}</span>
                 <span class="mt-3 block font-mono text-xl sm:text-2xl font-bold text-primary">{item.org}</span>
                 <span class="mt-4 block text-sm sm:text-base leading-relaxed text-primary/70">{item.blurb}</span>
@@ -139,7 +139,7 @@ const latestPosts = (await getCollection("blog"))
         <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" role="list">
           {workCards.map((card) => (
             <li class="home-reveal">
-              <a href={card.href} class="home-card group h-full overflow-hidden" data-haptic="light">
+              <a href={card.href} class="home-card group h-full overflow-hidden" data-card-fx data-haptic="light">
                 <div class="home-media">
                   <Image
                     src={card.src}
@@ -185,7 +185,7 @@ const latestPosts = (await getCollection("blog"))
           <ul class="grid grid-cols-1 md:grid-cols-3 gap-6" role="list">
             {latestPosts.map((post) => (
               <li class="home-reveal">
-                <a href={`/blog/${post.slug}/`} class="home-card group h-full p-6 sm:p-7" data-haptic="light">
+                <a href={`/blog/${post.slug}/`} class="home-card group h-full p-6 sm:p-7" data-card-fx data-haptic="light">
                   <time datetime={post.data.date} class="font-mono text-xs tracking-[0.2em] uppercase text-primary/60">
                     {formatContentDate(post.data.date)}
                   </time>
