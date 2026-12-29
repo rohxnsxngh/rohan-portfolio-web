@@ -150,7 +150,7 @@ export const prerender = true;
             <!-- HERO: the kinetic title, sized to its content -->
             <div class="hero-section sm:px-20 px-6 pt-10 pb-10">
               <div class="header-section">
-                <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={project.data.title} data-long={project.data.title.length > 65 ? "" : undefined}>
+                <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={project.data.title} data-len={project.data.title.length > 80 ? "xlong" : project.data.title.length > 65 ? "long" : project.data.title.length > 45 ? "mid" : undefined}>
                   <span class="hero-title-letters" aria-hidden="true">
                     {project.data.title.toUpperCase().split(' ').map((word: string, wordIndex: number) => {
                       let charCount = 0;

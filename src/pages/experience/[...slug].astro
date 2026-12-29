@@ -206,7 +206,7 @@ export const prerender = true;
             <div class="hero-section sm:px-20 px-6 pt-4 pb-12">
               <!-- Giant Job Title -->
               <div class="header-section mb-10">
-                <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={experience.data.title} data-long={experience.data.title.length > 65 ? "" : undefined}>
+                <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={experience.data.title} data-len={experience.data.title.length > 80 ? "xlong" : experience.data.title.length > 65 ? "long" : experience.data.title.length > 45 ? "mid" : undefined}>
                   <span class="hero-title-letters" aria-hidden="true">
                     {experience.data.title.toUpperCase().split(' ').map((word, wordIndex) => {
                       let charCount = 0;

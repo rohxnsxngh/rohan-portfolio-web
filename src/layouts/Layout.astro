@@ -102,8 +102,20 @@ const documentTitle =
       }
       /* Paper-length titles (over 65 characters) step down a size so they
          stay around four lines instead of filling the first screen. */
-      .detail-page h1.hero-title[data-long] {
+      .detail-page h1.hero-title:is([data-len="long"], [data-len="xlong"]) {
         font-size: clamp(1.75rem, 5vw, 4.5rem);
+      }
+      /* Phones: longer titles shrink further so they stay about four lines. */
+      @media (max-width: 639px) {
+        .detail-page h1.hero-title[data-len="mid"] {
+          font-size: 1.6rem;
+        }
+        .detail-page h1.hero-title[data-len="long"] {
+          font-size: 1.4rem;
+        }
+        .detail-page h1.hero-title[data-len="xlong"] {
+          font-size: 1.25rem;
+        }
       }
 
       /* Card hover: faint grid plus a warm glow that follows the pointer.
