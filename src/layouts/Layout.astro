@@ -84,6 +84,28 @@ const documentTitle =
     <ViewTransitions />
 
     <style is:global>
+      /* Detail pages (experience, writing, projects, research). Content sits
+         in a centred 1100px column: the side padding grows on wide screens
+         instead of leaving everything pinned to the left edge, and section
+         borders still run full width. Titles are capped near 100px and
+         balanced so long names break into even lines. The h1 type selector
+         outranks each page's own scoped and responsive .hero-title sizes. */
+      @media (min-width: 640px) {
+        .detail-page .sm\:px-20 {
+          padding-left: max(5rem, calc((100% - 1100px) / 2));
+          padding-right: max(5rem, calc((100% - 1100px) / 2));
+        }
+      }
+      .detail-page h1.hero-title {
+        font-size: clamp(2rem, 6.5vw, 6.25rem);
+        text-wrap: balance;
+      }
+      /* Paper-length titles (over 65 characters) step down a size so they
+         stay around four lines instead of filling the first screen. */
+      .detail-page h1.hero-title[data-long] {
+        font-size: clamp(1.75rem, 5vw, 4.5rem);
+      }
+
       /* Card hover: faint grid plus a warm glow that follows the pointer.
          Mark a card with data-card-fx; the script below adds the two layers
          on hover-capable devices only, so touch screens get nothing extra. */

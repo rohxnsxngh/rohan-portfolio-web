@@ -115,7 +115,7 @@ export const prerender = true;
   image={shareImage}
   frontmatter={frontmatter}
 >
-  <div class="min-h-screen flex flex-col bg-secondary">
+  <div class="detail-page min-h-screen flex flex-col bg-secondary">
     <div class="flex-grow">
       <Navbar>
         <div class="relative overflow-hidden">
@@ -150,7 +150,7 @@ export const prerender = true;
             <!-- HERO: the kinetic title, sized to its content -->
             <div class="hero-section sm:px-20 px-6 pt-10 pb-10">
               <div class="header-section">
-                <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={project.data.title}>
+                <h1 class="hero-title font-mono font-black tracking-tighter leading-none" aria-label={project.data.title} data-long={project.data.title.length > 65 ? "" : undefined}>
                   <span class="hero-title-letters" aria-hidden="true">
                     {project.data.title.toUpperCase().split(' ').map((word: string, wordIndex: number) => {
                       let charCount = 0;
@@ -403,7 +403,7 @@ export const prerender = true;
   .hero-title .word {
     display: inline-block;
     white-space: nowrap;
-    margin-right: 0.3em;
+    margin-right: 0.16em;
   }
 
   /* Character animations */
